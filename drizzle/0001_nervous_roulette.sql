@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "categoria_nome_lower_unique" ON "categoria" USING btree (lower("nome"));

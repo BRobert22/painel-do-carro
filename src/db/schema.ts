@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   boolean,
   date,
@@ -7,6 +8,7 @@ import {
   pgTable,
   serial,
   text,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 export const tipoCombustivelEnum = pgEnum('tipo_combustivel', [
@@ -38,11 +40,15 @@ export const abastecimento = pgTable('abastecimento', {
   precoTabela: numeric('preco_tabela', { precision: 6, scale: 3 }),
 })
 
-export const categoria = pgTable('categoria', {
-  id: serial('id').primaryKey(),
-  nome: text('nome').notNull().unique(),
-  ativa: boolean('ativa').notNull().default(true),
-})
+export const categoria = pgTable(
+  'categoria',
+  {
+    id: serial('id').primaryKey(),
+    nome: text('nome').notNull().unique(),
+    ativa: boolean('ativa').notNull().default(true),
+  },
+  (t) => [uniqueIndex('categoria_nome_lower_unique').on(sql`lower(${t.nome})`)],
+)
 
 export const despesa = pgTable('despesa', {
   id: serial('id').primaryKey(),

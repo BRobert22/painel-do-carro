@@ -42,6 +42,15 @@ describe('repositório de categorias', () => {
     await expect(renomearCategoria(c.id, 'IPVA')).rejects.toSatisfy(ehNomeDuplicado)
   })
 
+  it('nome duplicado só com diferença de maiúsculas/minúsculas é recusado', async () => {
+    await expect(criarCategoria('seguro')).rejects.toSatisfy(ehNomeDuplicado)
+    await expect(criarCategoria('  SEGURO ')).rejects.toSatisfy(ehNomeDuplicado)
+    const c = await criarCategoria('Nova')
+    await expect(renomearCategoria(c.id, 'ipva')).rejects.toSatisfy(ehNomeDuplicado)
+    await renomearCategoria(c.id, 'NOVA') // renomear para variante de si mesma é permitido
+    expect((await listarCategorias()).find((x) => x.id === c.id)?.nome).toBe('NOVA')
+  })
+
   it('desativar esconde da lista padrão mas mantém com incluirInativas, e a despesa antiga mantém o nome', async () => {
     const c = await criarCategoria('Temporária')
     await criarDespesa({
