@@ -100,4 +100,17 @@ describe('agregações de consumo', () => {
     expect(consumoMedio(intervalos, 3)).toBeCloseTo(800 / 90, 5)
     expect(consumoMedio([], 5)).toBeNull()
   })
+
+  it('consumoMedio com ultimos 0 ou negativo devolve null', () => {
+    expect(consumoMedio(intervalos, 0)).toBeNull()
+    expect(consumoMedio(intervalos, -2)).toBeNull()
+  })
+
+  it('consumoPorMes descarta o mês cuja soma de litros é zero', () => {
+    const base = intervalos[0]
+    const zero = { ...base, fim: { ...base.fim, data: '2023-01-15' }, km: 100, litros: 0 }
+    const r = consumoPorMes([zero, ...intervalos])
+    expect(r.some((m) => m.mes === '2023-01')).toBe(false)
+    expect(r).toHaveLength(consumoPorMes(intervalos).length)
+  })
 })

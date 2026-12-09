@@ -91,6 +91,26 @@ describe('gerarProximo', () => {
     expect(p?.odometroAlvo).toBe(86633)
     expect(p?.pago).toBe(false)
   })
+  it('so por km (sem intervalo de meses): sem data alvo, odometro alvo = pago + km', () => {
+    const p = gerarProximo(
+      venc({ dataAlvo: '2026-12-01', odometroAlvo: 70000, recorrente: true, intervaloKm: 5000 }),
+      { data: '2026-12-08', odometro: 71000 },
+    )
+    expect(p?.dataAlvo).toBeNull()
+    expect(p?.odometroAlvo).toBe(76000)
+    expect(p?.pago).toBe(false)
+  })
+  it('recorrente sem nenhum intervalo: copia sem alvo (comportamento atual, documentado)', () => {
+    const p = gerarProximo(
+      venc({ dataAlvo: '2026-12-01', recorrente: true }),
+      { data: '2026-12-08', odometro: 71000 },
+    )
+    expect(p).not.toBeNull()
+    expect(p?.dataAlvo).toBeNull()
+    expect(p?.odometroAlvo).toBeNull()
+    expect(p?.recorrente).toBe(true)
+    expect(p?.pago).toBe(false)
+  })
   it('nao recorrente retorna null', () => {
     expect(gerarProximo(venc(), { data: '2026-12-08', odometro: 1 })).toBeNull()
   })
