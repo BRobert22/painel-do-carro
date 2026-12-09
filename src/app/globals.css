@@ -23,3 +23,6 @@ button.perigo { background: #a33; }
 .item .acoes a { color: #1d3b2a; }
 .vazio { color: #666; }
 .selo { font-size: .75rem; background: #e0ece4; padding: .1rem .5rem; border-radius: 99px; }
+.form.em-linha { grid-template-columns: 1fr auto; margin-bottom: .5rem; padding: .5rem; align-items: center; }
+.form.em-linha .erros { grid-column: 1 / -1; }
+.form.filtro { grid-template-columns: 1fr auto; align-items: end; }
