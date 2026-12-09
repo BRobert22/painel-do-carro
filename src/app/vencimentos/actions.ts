@@ -2,7 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { listarCategorias } from '../../db/repos/categorias'
-import { criarVencimento, excluirVencimento, marcarComoPago } from '../../db/repos/vencimentos'
+import {
+  criarVencimento,
+  excluirVencimento,
+  marcarComoPago,
+  VencimentoIndisponivelError,
+} from '../../db/repos/vencimentos'
 import {
   decidirPagamento,
   decidirVencimento,
@@ -33,9 +38,15 @@ export async function pagarVencimento(
   if (!d.gravar || d.vencimentoId === null) return d.estado
   try {
     await marcarComoPago(d.vencimentoId, d.gravar)
-  } catch {
+  } catch (e) {
+    const esperado = e instanceof VencimentoIndisponivelError
+    if (!esperado) console.error('Falha ao registrar o pagamento do vencimento', e)
     return {
-      erros: ['Não foi possível registrar o pagamento (vencimento inexistente ou já pago).'],
+      erros: [
+        esperado
+          ? 'Não foi possível registrar o pagamento (vencimento inexistente ou já pago).'
+          : 'Não foi possível registrar o pagamento. Tente novamente.',
+      ],
       valores: {
         data: d.gravar.data,
         odometro: String(d.gravar.odometro),

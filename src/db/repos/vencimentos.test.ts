@@ -8,6 +8,7 @@ import {
   excluirVencimento,
   listarVencimentosAbertos,
   marcarComoPago,
+  VencimentoIndisponivelError,
 } from './vencimentos'
 
 const oleo = {
@@ -102,8 +103,8 @@ describe('repositório de vencimentos', () => {
   it('marcarComoPago recusa vencimento já pago ou inexistente', async () => {
     const v = await criarVencimento({ ...oleo, recorrente: false, intervaloMeses: null, intervaloKm: null })
     await marcarComoPago(v.id, { data: '2026-12-08', odometro: 1, valor: 1 })
-    await expect(marcarComoPago(v.id, { data: '2026-12-08', odometro: 1, valor: 1 })).rejects.toThrow()
-    await expect(marcarComoPago(99999, { data: '2026-12-08', odometro: 1, valor: 1 })).rejects.toThrow()
+    await expect(marcarComoPago(v.id, { data: '2026-12-08', odometro: 1, valor: 1 })).rejects.toBeInstanceOf(VencimentoIndisponivelError)
+    await expect(marcarComoPago(99999, { data: '2026-12-08', odometro: 1, valor: 1 })).rejects.toBeInstanceOf(VencimentoIndisponivelError)
     expect(await listarDespesas()).toHaveLength(1)
   })
 

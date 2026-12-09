@@ -5,6 +5,9 @@ import { paraNumero } from '../numero'
 import { categoria, despesa, vencimento } from '../schema'
 import { obterVeiculoId } from './veiculo'
 
+/** O vencimento não existe ou já foi pago (condição esperada, distinta de falha de infraestrutura). */
+export class VencimentoIndisponivelError extends Error {}
+
 type Linha = {
   id: number
   descricao: string
@@ -102,8 +105,8 @@ export async function marcarComoPago(
       .innerJoin(categoria, eq(vencimento.categoriaId, categoria.id))
       .where(eq(vencimento.id, id))
       .for('update', { of: vencimento })
-    if (!linha) throw new Error('Vencimento não encontrado')
-    if (linha.pago) throw new Error('Vencimento já está pago')
+    if (!linha) throw new VencimentoIndisponivelError('Vencimento não encontrado')
+    if (linha.pago) throw new VencimentoIndisponivelError('Vencimento já está pago')
     const v = mapear(linha)
 
     await tx.insert(despesa).values({
