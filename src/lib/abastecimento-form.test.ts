@@ -65,3 +65,24 @@ describe('eco dos valores digitados', () => {
     expect(c.estado.valores).toBeUndefined()
   })
 })
+
+describe('limites e datas do formulário', () => {
+  const rejeita = (o: Record<string, string>) => {
+    const d = decidirAbastecimento(fd({ ...base, ...o }), ex, ctx)
+    expect(d.gravar).toBeNull()
+    expect(d.estado.erros.length).toBeGreaterThan(0)
+  }
+  it('rejeita data inexistente no calendário', () => rejeita({ data: '2024-02-31', odometro: '500' }))
+  it('rejeita litros acima de numeric(7,3)', () => rejeita({ litros: '10000' }))
+  it('rejeita valor pago acima de numeric(10,2)', () => rejeita({ valorPago: '100000000' }))
+  it('rejeita preço de tabela acima de numeric(6,3)', () => rejeita({ precoTabela: '1000' }))
+  it('rejeita odômetro acima do inteiro de 32 bits', () => rejeita({ odometro: '3000000000' }))
+  it('aceita os valores máximos permitidos', () => {
+    const d = decidirAbastecimento(
+      fd({ ...base, litros: '9999,999', valorPago: '99999999,99', precoTabela: '999,999', odometro: '2000000000' }),
+      ex,
+      { capacidadeTanqueL: null, hoje: '2024-09-01' },
+    )
+    expect(d.estado.erros).toEqual([])
+  })
+})
