@@ -55,4 +55,20 @@ describe('montarAnalises', () => {
     expect(r.tabela.map((l) => l.mes)).toEqual(['2026-02'])
     expect(r.tabela[0].kmRodados).toBe(300)
   })
+
+  it('primeiro mês parcial: o km não inclui abastecimentos que litros e valor deixam de fora', () => {
+    // 12m a partir de 2026-12-09 => inicio 2025-12-09; 2025-12-02 fica fora do período.
+    const abs = [
+      ab(1, '2025-11-20', 1000, 30, 180),
+      ab(2, '2025-12-02', 1500, 30, 180),
+      ab(3, '2025-12-20', 2000, 30, 180),
+      ab(4, '2025-12-28', 2400, 30, 180),
+    ]
+    const r = montarAnalises(abs, [], '12m', '2026-12-09')
+    const dez = r.tabela[0]
+    expect(dez.mes).toBe('2025-12')
+    expect(dez.abastecimentos).toBe(2)
+    expect(dez.litros).toBe(60)
+    expect(dez.kmRodados).toBe(900)
+  })
 })

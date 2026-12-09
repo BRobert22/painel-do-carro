@@ -65,7 +65,9 @@ export function montarAnalises(
   const tabela: LinhaMensal[] = [...meses.entries()].map(([mes, lista]) => {
     const litros = lista.reduce((t, a) => t + a.litros, 0)
     const valorPago = lista.reduce((t, a) => t + a.valorPago, 0)
-    const anterior = [...ordenados].reverse().find((a) => a.data < `${mes}-01`)
+    // No primeiro mês parcial, litros e valor só contam a partir de `inicio`; o km usa o mesmo corte.
+    const corte = `${mes}-01` > inicio ? `${mes}-01` : inicio
+    const anterior = [...ordenados].reverse().find((a) => a.data < corte)
     const base = anterior ?? lista[0]
     return {
       mes,
