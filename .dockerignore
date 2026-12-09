@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env
+.env.*
+.superpowers
+docs
+AGENTS.md
+docker-compose*.yml
+docker
+deploy
+*.tsbuildinfo
