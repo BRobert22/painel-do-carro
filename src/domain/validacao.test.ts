@@ -100,6 +100,39 @@ describe('validarAbastecimento', () => {
     expect(ruim.erros).toHaveLength(1)
   })
 
+  it('editar mudando a data: a linha antiga do próprio lançamento é excluída da comparação', () => {
+    // #2 passa de 2024-08-16/55270 para 2024-08-20/55250: válido frente a #1 e #3,
+    // mas conflitaria com a própria linha antiga (data anterior, odômetro maior).
+    const editado = novo({ data: '2024-08-20', odometro: 55250 })
+    expect(validarAbastecimento(editado, existentes, { ...ctx, editandoId: 2 }).erros).toEqual([])
+    expect(validarAbastecimento(editado, existentes, ctx).erros).toHaveLength(1)
+  })
+
+  it('mesma data e mesmo odômetro de outro lançamento é erro; o próprio não conta', () => {
+    const dup = novo({ data: '2024-08-16', odometro: 55270 })
+    const r = validarAbastecimento(dup, existentes, ctx)
+    expect(r.erros).toHaveLength(1)
+    expect(r.erros[0]).toMatch(/mesma data e o mesmo odômetro/)
+    expect(validarAbastecimento(dup, existentes, { ...ctx, editandoId: 2 }).erros).toEqual([])
+    // outro lançamento com a mesma data mas odômetro diferente segue permitido
+    expect(
+      validarAbastecimento(novo({ data: '2024-08-16', odometro: 55300 }), existentes, ctx).erros,
+    ).toEqual([])
+  })
+
+  it('aviso de preço: exatamente 30% da média não avisa; acima de 30% avisa', () => {
+    const hist = [1, 2, 3].map((i) =>
+      ab({ id: i, data: `2024-08-0${i}`, odometro: 1000 * i, litros: 10, valorPago: 100 }),
+    )
+    const c = { capacidadeTanqueL: null, hoje: '2024-12-01' }
+    const n = (valorPago: number) =>
+      novo({ data: '2024-09-10', odometro: 9000, litros: 10, valorPago })
+    expect(validarAbastecimento(n(130), hist, c).avisos).toEqual([])
+    expect(validarAbastecimento(n(70), hist, c).avisos).toEqual([])
+    expect(validarAbastecimento(n(131), hist, c).avisos).toHaveLength(1)
+    expect(validarAbastecimento(n(69), hist, c).avisos).toHaveLength(1)
+  })
+
   it('litros acima da capacidade avisa; capacidade null não avisa', () => {
     const n = novo({ data: '2024-09-15', odometro: 56500, litros: 60, valorPago: 414 })
     expect(validarAbastecimento(n, existentes, ctx).avisos).toHaveLength(1)

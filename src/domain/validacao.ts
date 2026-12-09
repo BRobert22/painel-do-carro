@@ -27,6 +27,10 @@ export function validarAbastecimento(
   if (!(novo.litros > 0)) erros.push('Os litros devem ser maiores que zero.')
   if (!(novo.valorPago > 0)) erros.push('O valor pago deve ser maior que zero.')
 
+  if (outros.some((e) => e.data === novo.data && e.odometro === novo.odometro)) {
+    erros.push('Já existe um abastecimento com a mesma data e o mesmo odômetro.')
+  }
+
   const anteriorConflitante = outros.some(
     (e) => e.data < novo.data && e.odometro >= novo.odometro,
   )
