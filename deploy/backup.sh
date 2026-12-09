@@ -9,6 +9,7 @@
 #   DIA_SEMANA           1=segunda ... 7=domingo (padrão: date +%u)
 #   COPIA_EXTERNA_CMD    comando chamado aos domingos com o arquivo como argumento
 set -euo pipefail
+umask 077  # os dumps têm dados pessoais: só o dono lê
 
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/gasolina}"
 DB_SERVICE="${DB_SERVICE:-db}"
@@ -21,6 +22,7 @@ compose=(docker compose -f "$COMPOSE_FILE")
 if [ -n "${COMPOSE_PROJECT:-}" ]; then compose=(docker compose -p "$COMPOSE_PROJECT" -f "$COMPOSE_FILE"); fi
 
 mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
 arquivo="$BACKUP_DIR/gasolina-$(date +%Y%m%d).sql.gz"
 tmp="$arquivo.parcial"
 trap 'rm -f "$tmp"' EXIT

@@ -21,16 +21,15 @@ O app não tem login (ADR 0001): ele só pode ser alcançado pela rede Tailscale
 
 ## Importação inicial da planilha
 
-Com o banco no ar, rode o importador contra o banco da VPS. O `db` não publica porta, então use um túnel temporário ou rode de dentro de um container na rede do compose. Exemplo com a planilha copiada para a VPS:
+Com o banco no ar (e a imagem construída pelo `up -d --build`, que já traz o importador), copie a planilha para a VPS e rode o importador em um container descartável na rede do compose (o `db` não publica porta):
 
 ```
 docker compose -f docker-compose.prod.yml run --rm --no-deps \
   -v "$PWD/planilha.xlsx:/tmp/planilha.xlsx:ro" \
-  -v "$PWD/scripts:/app/scripts:ro" \
   app npm run importar -- /tmp/planilha.xlsx
 ```
 
-(Confira os argumentos aceitos em `scripts/importar-planilha.ts`.) Depois preencha placa, ano e capacidade do tanque em Configurações.
+O importador recusa rodar se a tabela `abastecimento` já tiver linhas, então uma segunda execução não duplica nada. Depois preencha placa, ano e capacidade do tanque em Configurações.
 
 ## Backup
 
@@ -57,7 +56,19 @@ docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina -d postgre
 gunzip -c /var/backups/gasolina/gasolina-AAAAMMDD.sql.gz | docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina gasolina_restore
 ```
 
-Para restaurar sobre o banco `gasolina`, pare o app (`docker compose -f docker-compose.prod.yml stop app`), recrie o banco vazio e carregue o dump com o mesmo comando, trocando `gasolina_restore` por `gasolina`.
+Para restaurar sobre o banco `gasolina` (substitui todos os dados atuais; confira o arquivo antes):
+
+```
+cd /opt/gasolina
+docker compose -f docker-compose.prod.yml stop app
+docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina -d postgres -c "drop database gasolina with (force)"
+docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina -d postgres -c "create database gasolina"
+gunzip -c /var/backups/gasolina/gasolina-AAAAMMDD.sql.gz | docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina -d gasolina
+docker compose -f docker-compose.prod.yml start app
+docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina -d gasolina -c "select count(*) from abastecimento"
+```
+
+O dump traz esquema e dados; ao reiniciar, o app reaplica migrações (já aplicadas, nada a fazer) e seed (idempotente).
 
 ## Instalar o PWA no celular
 
