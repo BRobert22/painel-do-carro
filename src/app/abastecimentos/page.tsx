@@ -11,6 +11,7 @@ import {
   hojeSaoPaulo,
 } from '../../lib/formato'
 import { removerAbastecimento } from './actions'
+import { BotaoExcluir } from '../../components/BotaoExcluir'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,9 +79,10 @@ export default async function PaginaAbastecimentos({
                 )}
                 <div className="acoes">
                   <Link href={`/abastecimentos?editar=${a.id}`}>Editar</Link>
-                  <form action={removerAbastecimento.bind(null, a.id)}>
-                    <button type="submit" className="perigo">Excluir</button>
-                  </form>
+                  <BotaoExcluir
+                    acao={removerAbastecimento.bind(null, a.id)}
+                    descricao={`o abastecimento de ${a.data}`}
+                  />
                 </div>
               </li>
             )

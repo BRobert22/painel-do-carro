@@ -4,6 +4,7 @@ import { listarDespesas } from '../../db/repos/despesas'
 import { FormDespesa } from '../../components/FormDespesa'
 import { formatarData, formatarMoeda, hojeSaoPaulo } from '../../lib/formato'
 import { removerDespesa } from './actions'
+import { BotaoExcluir } from '../../components/BotaoExcluir'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,9 +90,10 @@ export default async function PaginaDespesas({
                 )}
                 <div className="acoes">
                   <Link href={`/despesas?editar=${d.id}`}>Editar</Link>
-                  <form action={removerDespesa.bind(null, d.id)}>
-                    <button type="submit" className="perigo">Excluir</button>
-                  </form>
+                  <BotaoExcluir
+                    acao={removerDespesa.bind(null, d.id)}
+                    descricao={`a despesa "${d.descricao}"`}
+                  />
                 </div>
               </li>
             ))}

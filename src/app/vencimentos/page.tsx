@@ -7,6 +7,7 @@ import { FormVencimento } from '../../components/FormVencimento'
 import { formatarData, formatarMoeda, hojeSaoPaulo } from '../../lib/formato'
 import { ordenarPorUrgencia } from '../../lib/vencimento-form'
 import { removerVencimento } from './actions'
+import { BotaoExcluir } from '../../components/BotaoExcluir'
 
 export const dynamic = 'force-dynamic'
 
@@ -74,9 +75,10 @@ export default async function PaginaVencimentos() {
                 }}
               />
               <div className="acoes">
-                <form action={removerVencimento.bind(null, v.id)}>
-                  <button type="submit" className="perigo">Excluir</button>
-                </form>
+                <BotaoExcluir
+                  acao={removerVencimento.bind(null, v.id)}
+                  descricao={`o vencimento "${v.descricao}"`}
+                />
               </div>
             </li>
           ))}
