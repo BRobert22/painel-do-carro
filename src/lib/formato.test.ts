@@ -3,6 +3,7 @@ import {
   formatarData,
   formatarKmPorL,
   formatarLitros,
+  formatarMes,
   formatarMoeda,
   hojeSaoPaulo,
 } from './formato'
@@ -21,5 +22,8 @@ describe('formato pt-BR', () => {
   })
   it('hoje em São Paulo é YYYY-MM-DD', () => {
     expect(hojeSaoPaulo()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+  it('mês', () => {
+    expect(formatarMes('2026-03')).toBe('03/2026')
   })
 })

@@ -26,3 +26,15 @@ button.perigo { background: #a33; }
 .form.em-linha { grid-template-columns: 1fr auto; margin-bottom: .5rem; padding: .5rem; align-items: center; }
 .form.em-linha .erros { grid-column: 1 / -1; }
 .form.filtro { grid-template-columns: 1fr auto; align-items: end; }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+.cartao { background: #fff; padding: .75rem; border-radius: 8px; display: grid; gap: .15rem; }
+.cartao .rotulo { font-size: .8rem; color: #555; }
+.cartao strong { font-size: 1.15rem; }
+.grafico { background: #fff; padding: .5rem; border-radius: 8px; margin-bottom: 1rem; min-width: 0; }
+.periodos { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.periodos a { padding: .4rem .8rem; border-radius: 99px; background: #e0ece4; color: #1d3b2a; text-decoration: none; }
+.periodos a[aria-current=page] { background: #1d3b2a; color: #fff; }
+.tabela-rolagem { overflow-x: auto; background: #fff; border-radius: 8px; margin-bottom: 1rem; }
+.tabela { border-collapse: collapse; width: 100%; font-size: .85rem; white-space: nowrap; }
+.tabela th, .tabela td { padding: .4rem .6rem; text-align: right; border-bottom: 1px solid #eee; }
+.tabela th:first-child, .tabela td:first-child { text-align: left; }

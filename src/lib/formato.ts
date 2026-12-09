@@ -33,3 +33,9 @@ export function formatarPrecoLitro(n: number): string {
 export function hojeSaoPaulo(): string {
   return dataSP.format(new Date())
 }
+
+/** 'YYYY-MM' -> 'mm/aaaa'. */
+export function formatarMes(mes: string): string {
+  const [a, m] = mes.split('-')
+  return `${m}/${a}`
+}

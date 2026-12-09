@@ -49,3 +49,8 @@ export async function atualizarVeiculo(dados: Omit<Veiculo, 'id'>): Promise<void
     })
     .where(eq(veiculo.id, id))
 }
+
+export async function existeVeiculo(): Promise<boolean> {
+  const [linha] = await db.select({ id: veiculo.id }).from(veiculo).limit(1)
+  return Boolean(linha)
+}
