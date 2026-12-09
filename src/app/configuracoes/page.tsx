@@ -44,6 +44,16 @@ export default async function PaginaConfiguracoes() {
           </li>
         ))}
       </ul>
+
+      <h1>Exportar dados</h1>
+      <ul className="lista">
+        <li className="item">
+          <a href="/api/exportar/abastecimentos" download>Exportar abastecimentos</a>
+        </li>
+        <li className="item">
+          <a href="/api/exportar/despesas" download>Exportar despesas</a>
+        </li>
+      </ul>
     </>
   )
 }
