@@ -17,10 +17,12 @@ export async function semear(): Promise<void> {
   if (existentes.length === 0) {
     await db.insert(veiculo).values({ nome: 'Meu carro' })
   }
-  await db
-    .insert(categoria)
-    .values(CATEGORIAS_PADRAO.map((nome) => ({ nome })))
-    .onConflictDoNothing({ target: categoria.nome })
+  // Só semeia a lista padrão quando ainda não há categorias: depois disso a lista é do dono
+  // (renomear/desativar precisa sobreviver a reinícios do contêiner).
+  const jaTem = await db.select({ id: categoria.id }).from(categoria).limit(1)
+  if (jaTem.length === 0) {
+    await db.insert(categoria).values(CATEGORIAS_PADRAO.map((nome) => ({ nome })))
+  }
 }
 
 if (process.argv[1] && /seed\.ts$/.test(process.argv[1].replace(/\\/g, '/'))) {

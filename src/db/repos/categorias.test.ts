@@ -70,4 +70,19 @@ describe('repositório de categorias', () => {
     await reativarCategoria(c.id)
     expect((await listarCategorias()).some((x) => x.id === c.id)).toBe(true)
   })
+
+  it('semear não ressuscita nem quebra categorias padrão renomeadas', async () => {
+    const lista = await listarCategorias()
+    const ipva = lista.find((c) => c.nome === 'IPVA')!
+    const lavagem = lista.find((c) => c.nome === 'Lavagem')!
+    await renomearCategoria(ipva.id, 'Ipva')
+    await renomearCategoria(lavagem.id, 'Lava-jato')
+    await semear()
+    await semear()
+    const depois = await listarCategorias()
+    expect(depois).toHaveLength(lista.length)
+    expect(depois.some((c) => c.nome === 'Lavagem')).toBe(false)
+    expect(depois.some((c) => c.nome === 'Lava-jato')).toBe(true)
+    expect(depois.some((c) => c.nome === 'Ipva')).toBe(true)
+  })
 })
