@@ -5,6 +5,9 @@ name: Testes e deploy
 on:
   push:
     branches: [master]
+  # Em pull requests roda só o job "testes" (usado como verificação obrigatória do master).
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 # Um deploy por vez; um push novo espera o anterior terminar (não o cancela no meio).
@@ -45,6 +48,8 @@ jobs:
 
   deploy:
     needs: testes
+    # Só publica a partir do master (push ou execução manual); nunca em pull request.
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: producao
     steps:
