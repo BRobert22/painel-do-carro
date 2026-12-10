@@ -1,6 +1,6 @@
 # Publicação na VPS
 
-O app não tem login (ADR 0001): ele só pode ser alcançado pela rede Tailscale. O compose publica a porta do app apenas em `127.0.0.1:3000` e o `tailscale serve` a expõe dentro da tailnet. O banco não publica porta nenhuma.
+O app não tem login (ADR 0001): ele só pode ser alcançado pela rede Tailscale. O compose publica a porta do app apenas em `127.0.0.1:3001` e o `tailscale serve` a expõe dentro da tailnet. O banco não publica porta nenhuma.
 
 ## Instalação
 
@@ -16,7 +16,8 @@ O app não tem login (ADR 0001): ele só pode ser alcançado pela rede Tailscale
    ```
 4. Publique na tailnet:
    ```
-   tailscale serve --bg 3000
+   tailscale serve status        # veja se algo já usa o HTTPS 443; se sim, use --https=8443 abaixo
+   tailscale serve --bg 3001     # (ou: tailscale serve --bg --https=8443 3001)
    ```
    O endereço `https://<maquina>.<tailnet>.ts.net` passa a abrir o app nos dispositivos da tailnet.
 5. Confira de verdade: abra o endereço `ts.net` no navegador e faça **um salvamento real** (por exemplo, um abastecimento ou uma despesa) por ele. O Next recusa Server Actions cujo `Origin` não bate com o `Host`/`X-Forwarded-Host`; se aparecer "Invalid Server Actions request", declare o endereço em `next.config.ts` e refaça o build (`up -d --build`):
