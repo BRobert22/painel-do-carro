@@ -194,7 +194,7 @@ Entradas que a spec implica mas que nenhuma task testaria por conta própria; ca
 - [ ] **Step 3: Implementar** `mapearLinha`.
 - [ ] **Step 4: Rodar o mesmo comando** — esperado: PASS.
 - [ ] **Step 5: Implementar `importar-planilha.ts`** — abre a aba `Gasolina` com `exceljs`; para células de fórmula usa `.result` (valor em cache); ignora linhas sem data; recusa rodar se a tabela `abastecimento` já tiver linhas; grava todas em uma transação; no fim imprime: quantidade importada, soma dos valores pagos, soma da coluna `Custo Real (R$)` da planilha (em cache), e o km/L médio calculado por `calcularIntervalos` ao lado da média da coluna `Consumo (km/L)` (só para comparação, pois a planilha não separa parciais). Sai com erro se a contagem não for igual ao número de linhas com data ou se as duas somas diferirem em mais de R$ 0,01.
-- [ ] **Step 6: Rodar contra o banco de desenvolvimento** — `npm run importar -- "C:\Users\Robert\OneDrive\Documentos\gasolina.xlsx"` — esperado: `53` abastecimentos, somas iguais, código de saída 0; rodar de novo recusa com mensagem e código de saída diferente de 0.
+- [ ] **Step 6: Rodar contra o banco de desenvolvimento** — `npm run importar -- "<caminho>\gasolina.xlsx"` — esperado: `53` abastecimentos, somas iguais, código de saída 0; rodar de novo recusa com mensagem e código de saída diferente de 0.
 - [ ] **Step 7: Commit** — `git add . && git commit -m "feat: script de importação da planilha"`.
 
 ### Task 7: Tela de abastecimentos
