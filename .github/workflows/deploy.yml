@@ -1,0 +1,61 @@
+name: Testes e deploy
+
+# A cada push no master: testa e, se passar, publica na VPS pela tailnet.
+# "Run workflow" (workflow_dispatch) permite repetir o deploy sem novo commit.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# Um deploy por vez; um push novo espera o anterior terminar (não o cancela no meio).
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gasolina_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gasolina_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # O guarda dos testes exige DATABASE_URL_TEST terminando em _test.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/gasolina_test
+      DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/gasolina_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+
+  deploy:
+    needs: testes
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - name: Entrar na tailnet (nó temporário com a tag do CI)
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Publicar na VPS (Tailscale SSH, sem chave)
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: tailscale ssh "deploy@${VPS_HOST}" "bash /opt/painel-do-carro/deploy/deploy.sh"
