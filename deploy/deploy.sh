@@ -5,6 +5,10 @@
 # Variáveis (opcionais): REPO_DIR, BACKUP_DIR, PORTA, TENTATIVAS.
 set -euo pipefail
 
+# Todo o código fica dentro de main() e a última linha chama main e sai: o bash lê o script
+# inteiro antes de executar, então o "git reset --hard" abaixo (que pode trocar este próprio
+# arquivo no disco) não corrompe a execução em andamento.
+main() {
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$RAIZ}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups-deploy}"
@@ -48,3 +52,6 @@ docker compose -f docker-compose.prod.yml logs --tail=60 app || true
 echo "Para voltar: git -C $REPO_DIR reset --hard $anterior && docker compose -f docker-compose.prod.yml up -d --build"
 echo "(o backup anterior ao deploy está em $BACKUP_DIR)"
 exit 1
+}
+
+main "$@"; exit $?

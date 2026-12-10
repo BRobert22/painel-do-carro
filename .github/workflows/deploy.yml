@@ -60,6 +60,13 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
 
+      # Atualiza o código num passo à parte: assim o deploy.sh que vai rodar já é a versão nova
+      # e nunca é trocado no disco enquanto está executando.
+      - name: Atualizar o código na VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: tailscale ssh "deploy@${VPS_HOST}" "cd /opt/painel-do-carro && git fetch --prune origin master && git reset --hard origin/master"
+
       - name: Publicar na VPS (Tailscale SSH, sem chave)
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
