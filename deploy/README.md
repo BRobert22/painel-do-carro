@@ -4,7 +4,7 @@ O app não tem login (ADR 0001): ele só pode ser alcançado pela rede Tailscale
 
 ## Instalação
 
-1. Copie o projeto para a VPS (ex.: `/opt/gasolina`).
+1. Copie o projeto para a VPS (ex.: `/opt/painel-do-carro`).
 2. Crie o `.env` ao lado do `docker-compose.prod.yml` a partir do modelo e troque a senha. Gere-a com `openssl rand -hex 24` (só hexadecimal: caracteres como `/ @ : # ?` quebrariam a `DATABASE_URL` do compose; evite `openssl rand -base64`):
    ```
    cp deploy/.env.prod.example .env
@@ -43,10 +43,10 @@ O importador recusa rodar se a tabela `abastecimento` já tiver linhas, então u
 
 `deploy/backup.sh` faz `pg_dump` dentro do container `db`, compacta em `/var/backups/gasolina/gasolina-AAAAMMDD.sql.gz` e mantém só os 14 arquivos mais recentes. Se `COPIA_EXTERNA_CMD` estiver definida, ele a executa aos domingos, passando o arquivo como argumento.
 
-Cron diário às 03:00 (`crontab -e` como root; ajuste o caminho se o projeto não estiver em `/opt/gasolina`; nenhuma senha é necessária):
+Cron diário às 03:00 (`crontab -e` como root; ajuste o caminho se o projeto não estiver em `/opt/painel-do-carro`; nenhuma senha é necessária):
 
 ```
-0 3 * * * cd /opt/gasolina && POSTGRES_USER=gasolina /opt/gasolina/deploy/backup.sh >> /var/log/gasolina-backup.log 2>&1
+0 3 * * * cd /opt/painel-do-carro && POSTGRES_USER=gasolina /opt/painel-do-carro/deploy/backup.sh >> /var/log/gasolina-backup.log 2>&1
 ```
 
 O script lê o compose pelo caminho do próprio projeto; `POSTGRES_PASSWORD` não é necessário porque o `pg_dump` roda dentro do container. Se o `.env` define outro `POSTGRES_USER`, exporte-o no cron.
@@ -71,7 +71,7 @@ gunzip -c /var/backups/gasolina/gasolina-AAAAMMDD.sql.gz | docker compose -f doc
 Para restaurar sobre o banco `gasolina` (substitui todos os dados atuais; confira o arquivo antes). **Antes de apagar, faça um backup novo do banco atual** (`deploy/backup.sh`, ou copie o `.sql.gz` do dia para fora do diretório de retenção): se o dump a restaurar estiver ruim, esse é o único caminho de volta.
 
 ```
-cd /opt/gasolina
+cd /opt/painel-do-carro
 deploy/backup.sh
 docker compose -f docker-compose.prod.yml stop app
 docker compose -f docker-compose.prod.yml exec -T db psql -U gasolina -d postgres -c "drop database gasolina with (force)"

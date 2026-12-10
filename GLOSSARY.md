@@ -1,4 +1,4 @@
-# Controle de Veículo
+# Painel do Carro
 
 Registro pessoal dos abastecimentos e demais gastos do carro, com análise de consumo e de custo por km.
 

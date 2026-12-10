@@ -4,8 +4,8 @@ import manifest from './manifest'
 describe('manifesto PWA', () => {
   const m = manifest()
   it('identifica o app em pt-BR e abre standalone', () => {
-    expect(m.name).toBe('Controle de Veículo')
-    expect(m.short_name).toBe('Veículo')
+    expect(m.name).toBe('Painel do Carro')
+    expect(m.short_name).toBe('Painel')
     expect(m.start_url).toBe('/')
     expect(m.display).toBe('standalone')
     expect(m.lang).toBe('pt-BR')

@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Controle de Veículo',
-    short_name: 'Veículo',
+    name: 'Painel do Carro',
+    short_name: 'Painel',
     start_url: '/',
     display: 'standalone',
     lang: 'pt-BR',

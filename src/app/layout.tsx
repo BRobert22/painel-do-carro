@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navegacao } from '../components/Navegacao'
 import './globals.css'
 
-export const metadata = { title: 'Controle de Veículo' }
+export const metadata = { title: 'Painel do Carro' }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
