@@ -8,7 +8,7 @@ set -euo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${REPO_DIR:-$RAIZ}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups-deploy}"
-PORTA="${PORTA:-3000}"
+PORTA="${PORTA:-3001}"
 TENTATIVAS="${TENTATIVAS:-40}"
 
 cd "$REPO_DIR"
@@ -21,8 +21,13 @@ git reset --hard origin/master      # esta cópia é só de deploy: nunca tem al
 atual="$(git rev-parse --short HEAD)"
 echo "    $anterior -> $atual"
 
-echo "==> Backup antes de subir (as migrações rodam na partida do app)"
-BACKUP_DIR="$BACKUP_DIR" bash "$REPO_DIR/deploy/backup.sh"
+# O pg_dump roda dentro do container db: no primeiro deploy ele ainda não existe.
+if docker compose -f docker-compose.prod.yml ps --status running --services | grep -qx db; then
+  echo "==> Backup antes de subir (as migrações rodam na partida do app)"
+  BACKUP_DIR="$BACKUP_DIR" bash "$REPO_DIR/deploy/backup.sh"
+else
+  echo "==> Primeiro deploy (banco ainda não está no ar): sem backup"
+fi
 
 echo "==> Construindo e subindo"
 docker compose -f docker-compose.prod.yml up -d --build

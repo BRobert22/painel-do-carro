@@ -86,13 +86,14 @@ openssl rand -hex 24        # cole o resultado em POSTGRES_PASSWORD, editando o 
 ### 2.4 Primeira subida à mão (valida tudo antes de automatizar)
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
-curl -fsS http://127.0.0.1:3000/manifest.webmanifest   # deve devolver o JSON "Painel do Carro"
+curl -fsS http://127.0.0.1:3001/manifest.webmanifest   # deve devolver o JSON "Painel do Carro"
 ```
 Depois, importe a planilha e faça o restante conforme `deploy/README.md` (importação da planilha, backup).
 
 ### 2.5 Publicar na tailnet, ativar o Tailscale SSH e etiquetar a VPS (como root)
 ```bash
-tailscale serve --bg 3000
+tailscale serve status          # se algo já usa o HTTPS 443, acrescente --https=8443 ao comando abaixo
+tailscale serve --bg 3001
 tailscale up --ssh --advertise-tags=tag:vps
 ```
 - Se o `tailscale up` reclamar de flags ausentes, repita o comando incluindo as que ele listar.
