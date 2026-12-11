@@ -11,6 +11,7 @@ export interface NovaTroca {
   odometro: number
   odometroEstimado?: boolean
   observacao: string | null
+  codigo?: string | null
   valor: number | null
   /** Parcelas da despesa ligada (1 = à vista). */
   parcelas?: number
@@ -26,6 +27,7 @@ const colunas = {
   odometro: troca.odometro,
   odometroEstimado: troca.odometroEstimado,
   observacao: troca.observacao,
+  codigo: troca.codigo,
   valor: troca.valor,
   despesaId: troca.despesaId,
 }
@@ -88,6 +90,7 @@ export async function criarTroca(n: NovaTroca, categoriaManutencaoId: number): P
         odometro: n.odometro,
         odometroEstimado: n.odometroEstimado ?? false,
         observacao: n.observacao,
+        codigo: n.codigo ?? null,
         valor: n.valor === null ? null : String(n.valor),
         despesaId,
       })
@@ -127,6 +130,7 @@ export async function atualizarTroca(id: number, n: NovaTroca, categoriaManutenc
         odometro: n.odometro,
         odometroEstimado: n.odometroEstimado ?? false,
         observacao: n.observacao,
+        codigo: n.codigo ?? null,
         valor: n.valor === null ? null : String(n.valor),
         despesaId,
       })

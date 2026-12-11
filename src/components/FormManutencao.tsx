@@ -182,6 +182,21 @@ export function FormManutencao({
         </Campo>
 
         {comPeca && (
+          <Campo rotulo="Código da peça (opcional)">
+            <span className="entrada">
+              <input
+                type="text"
+                name="codigo"
+                placeholder="Ex.: 166200Y061"
+                autoComplete="off"
+                maxLength={60}
+                defaultValue={v.codigo}
+              />
+            </span>
+          </Campo>
+        )}
+
+        {comPeca && (
           <Campo rotulo="Observação (opcional)">
             <span className="entrada">
               <input

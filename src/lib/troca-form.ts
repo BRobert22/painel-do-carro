@@ -13,6 +13,7 @@ export interface ValoresTroca {
   valor: string
   parcelas: string
   observacao: string
+  codigo: string
 }
 
 export interface EstadoTroca {
@@ -41,6 +42,7 @@ export function ecoarTroca(dados: FormData): ValoresTroca {
     valor: texto(dados.get('valor')),
     parcelas: texto(dados.get('parcelas')),
     observacao: texto(dados.get('observacao')),
+    codigo: texto(dados.get('codigo')),
   }
 }
 
@@ -106,6 +108,8 @@ export function decidirTroca(
     }
   }
   const observacao = valores.observacao.trim() || null
+  const codigo = valores.codigo.trim() || null
+  if (codigo !== null && codigo.length > 60) erros.push('Código: no máximo 60 caracteres.')
   const editandoId =
     valores.id !== '' && Number.isInteger(Number(valores.id)) ? Number(valores.id) : null
   const agendar = texto(dados.get('agendar')) !== ''
@@ -113,7 +117,7 @@ export function decidirTroca(
   if (erros.length) return { estado: { erros, valores }, gravar: null, novaPeca, editandoId, agendar }
   return {
     estado: { erros: [] },
-    gravar: { pecaId, data, odometro, odometroEstimado, observacao, valor, parcelas },
+    gravar: { pecaId, data, odometro, odometroEstimado, observacao, codigo, valor, parcelas },
     novaPeca,
     editandoId,
     agendar,

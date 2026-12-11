@@ -43,6 +43,13 @@ describe('repositório de trocas', () => {
     expect((await listarTrocas())[0]).toMatchObject({ odometro: 81_000, odometroEstimado: false })
   })
 
+  it('guarda e atualiza o código da peça', async () => {
+    const t = await criarTroca(base({ codigo: '166200Y061' }), manutencaoId)
+    expect((await listarTrocas())[0]).toMatchObject({ codigo: '166200Y061' })
+    await atualizarTroca(t.id, base({ codigo: null }), manutencaoId)
+    expect((await listarTrocas())[0].codigo).toBeNull()
+  })
+
   it('troca sem valor não cria despesa', async () => {
     const t = await criarTroca(base(), manutencaoId)
     expect(t.despesaId).toBeNull()
