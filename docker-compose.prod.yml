@@ -2,6 +2,9 @@ services:
   db:
     image: postgres:17
     restart: unless-stopped
+    # Teto de recursos: a VPS é compartilhada com outro projeto (uso real hoje: ~60 MB).
+    mem_limit: 512m
+    cpus: 1.0
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-gasolina}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
@@ -22,8 +25,18 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-gasolina}:${POSTGRES_PASSWORD}@db:5432/gasolina
+    # Teto de recursos (uso real hoje: ~100 MB; a partida roda migração e seed).
+    mem_limit: 512m
+    cpus: 1.0
     ports:
       - "127.0.0.1:3001:3000"
+    # Só fica "healthy" se o app responde E alcança o banco (rota /api/saude).
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/saude || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
 volumes:
   pgdata:
