@@ -1,4 +1,5 @@
 import { calcularIntervalos } from '../domain/consumo'
+import { calcularParcelas } from '../domain/parcelas'
 import type { Abastecimento, Despesa, TipoCombustivel } from '../domain/tipos'
 
 export type FiltroHistorico = 'tudo' | 'abastecimentos' | 'despesas'
@@ -41,6 +42,7 @@ export type RegistroHistorico =
       titulo: string
       categoria: string
       total: number
+      parcelas: number
     }
 
 export interface MesHistorico {
@@ -85,6 +87,7 @@ export function montarHistorico(
         titulo: d.descricao,
         categoria: d.categoria,
         total: d.valor,
+        parcelas: d.parcelas,
       })
     }
   }
@@ -100,7 +103,8 @@ export function montarHistorico(
   for (const r of registros) {
     const mes = r.data.slice(0, 7)
     const m = meses.get(mes) ?? { mes, total: 0, registros: [] }
-    m.total += r.total
+    // Despesa parcelada: o mês da primeira parcela conta só a primeira parcela, não o total.
+    m.total += r.tipo === 'despesa' && r.parcelas > 1 ? calcularParcelas({ data: r.data, valor: r.total, parcelas: r.parcelas })[0].valor : r.total
     m.registros.push(r)
     meses.set(mes, m)
   }

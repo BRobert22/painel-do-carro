@@ -6,6 +6,7 @@ import {
   resumoPeriodo,
   type ResumoPeriodo,
 } from '../domain/indicadores'
+import { expandirParcelas } from '../domain/parcelas'
 import type { Abastecimento, Despesa } from '../domain/tipos'
 import { intervaloDoPeriodo, type Periodo } from './periodo'
 
@@ -128,7 +129,7 @@ export function montarAnalises(
   const resumo = resumoPeriodo(abastecimentos, despesas, inicio, fim)
   const categorias = new Map<string, number>()
   if (resumo.gastoCombustivel > 0) categorias.set('Combustível', resumo.gastoCombustivel)
-  for (const d of despesas) {
+  for (const d of expandirParcelas(despesas)) {
     if (d.data < inicio || d.data > fim) continue
     categorias.set(d.categoria, (categorias.get(d.categoria) ?? 0) + d.valor)
   }

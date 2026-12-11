@@ -41,4 +41,14 @@ describe('lerFiltro', () => {
     expect(lerFiltro('x')).toBe('tudo')
     expect(lerFiltro(undefined)).toBe('tudo')
   })
+
+  it('despesa parcelada: uma linha só com o total e parcelas; o mês conta a primeira parcela', () => {
+    const seguro: Despesa = { ...desp(5, '2026-10-12', 1000), parcelas: 3 }
+    const r = montarHistorico([], [seguro])
+    expect(r).toHaveLength(1)
+    const reg = r[0].registros[0]
+    expect(reg.tipo === 'despesa' && reg.parcelas).toBe(3)
+    expect(reg.total).toBe(1000)
+    expect(r[0].total).toBeCloseTo(333.34, 2)
+  })
 })

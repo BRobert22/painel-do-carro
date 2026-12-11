@@ -71,4 +71,10 @@ describe('montarAnalises', () => {
     expect(dez.litros).toBe(60)
     expect(dez.kmRodados).toBe(900)
   })
+
+  it('custoPorCategoria soma só as parcelas que vencem no período', () => {
+    const seguro: Despesa = { ...desp('2026-01-15', 2400), categoria: 'Seguro', parcelas: 10 }
+    const r = montarAnalises([], [seguro], '12m', '2026-03-20')
+    expect(r.custoPorCategoria).toEqual([{ rotulo: 'Seguro', valor: 720 }])
+  })
 })

@@ -143,7 +143,12 @@ export default async function PaginaHistorico({
                     </td>
                     <td style={{ textAlign: 'left' }}>
                       {r.titulo}
-                      {r.tipo === 'despesa' && <span className="sub"> · {r.categoria}</span>}
+                      {r.tipo === 'despesa' && (
+                        <span className="sub">
+                          {' '}· {r.categoria}
+                          {r.parcelas > 1 && ` · ${r.parcelas}x de ${formatarMoeda(r.total / r.parcelas)}`}
+                        </span>
+                      )}
                     </td>
                     <td>{r.odometro === null ? '—' : r.odometro.toLocaleString('pt-BR')}</td>
                     <td>{r.tipo === 'abastecimento' ? formatarLitros(r.litros) : '—'}</td>

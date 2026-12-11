@@ -1,5 +1,6 @@
 import type { Abastecimento, Despesa, TipoCombustivel } from './tipos'
 import type { Intervalo } from './consumo'
+import { expandirParcelas } from './parcelas'
 
 export interface ResumoPeriodo {
   kmRodados: number
@@ -36,7 +37,7 @@ export function resumoPeriodo(
   const litros = soma(noPeriodo.map((a) => a.litros))
   const gastoCombustivel = soma(noPeriodo.map((a) => a.valorPago))
   const gastoDespesas = soma(
-    despesas.filter((d) => d.data >= de && d.data <= ate).map((d) => d.valor),
+    expandirParcelas(despesas).filter((d) => d.data >= de && d.data <= ate).map((d) => d.valor),
   )
 
   return {
