@@ -178,6 +178,19 @@ a.linha-tabela { color: inherit; }
 .concluir[open] { flex-basis: 100%; }
 .concluir .formulario { margin-top: var(--space-3); }
 
+/* ---------- Peças ---------- */
+.faixa-atencao { margin-bottom: var(--space-4); }
+.etiqueta { display: inline-block; margin-left: var(--space-2); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--bg-sunken); color: var(--ink-muted); font-size: 12px; line-height: 18px; font-weight: 400; vertical-align: middle; }
+.selo-recorrente { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 18px; font-weight: 600; }
+.linha-peca { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 0 var(--space-4); margin-bottom: var(--space-2); scroll-margin-top: var(--space-4); }
+.linha-peca summary { list-style: none; cursor: pointer; padding: var(--space-3) 0; min-height: var(--touch-min); display: block; }
+.linha-peca summary::-webkit-details-marker { display: none; }
+.linha-peca .seta-linha { display: inline-flex; color: var(--ink-muted); transition: transform 0.15s; }
+.linha-peca[open] .seta-linha { transform: rotate(90deg); }
+.linha-peca .corpo-peca { padding: 0 0 var(--space-3); border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.sem-registro { color: var(--ink-muted); margin-bottom: var(--space-2); }
+.sem-registro summary { cursor: pointer; padding: var(--space-2) 0; font-size: 14px; line-height: 20px; }
+
 /* ---------- Ajustes ---------- */
 .secao { display: flex; flex-direction: column; gap: var(--space-3); }
 .secao > h2 { font-size: 20px; line-height: 26px; font-weight: 600; }
