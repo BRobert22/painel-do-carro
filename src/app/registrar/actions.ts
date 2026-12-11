@@ -11,6 +11,8 @@ import {
   listarAbastecimentos,
 } from '../../db/repos/abastecimentos'
 import { atualizarDespesa, criarDespesa, listarDespesas } from '../../db/repos/despesas'
+import { listarPecas } from '../../db/repos/pecas'
+import { atualizarTroca, criarTroca, excluirTroca, listarTrocas } from '../../db/repos/trocas'
 import { obterVeiculo } from '../../db/repos/veiculo'
 import { criarVencimento, listarVencimentosAbertos } from '../../db/repos/vencimentos'
 import { somarMeses } from '../../domain/vencimentos'
@@ -21,13 +23,14 @@ import { texto } from '../../lib/entrada'
 import { hojeSaoPaulo } from '../../lib/formato'
 import { regraProxima } from '../../lib/proxima'
 import { COOKIE_TIPO } from '../../lib/tipo-registro'
+import { decidirTroca, type EstadoTroca } from '../../lib/troca-form'
 import { decidirVencimento, type EstadoVencimento } from '../../lib/vencimento-form'
 
 function revalidarTudo(): void {
-  for (const p of ['/', '/historico', '/vencimentos', '/analises', '/registrar']) revalidatePath(p)
+  for (const p of ['/', '/historico', '/vencimentos', '/analises', '/registrar', '/pecas']) revalidatePath(p)
 }
 
-async function lembrarTipo(tipo: 'abastecimento' | 'despesa' | 'vencimento'): Promise<void> {
+async function lembrarTipo(tipo: 'abastecimento' | 'despesa' | 'vencimento' | 'troca'): Promise<void> {
   ;(await cookies()).set(COOKIE_TIPO, tipo, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 }
 
@@ -124,4 +127,57 @@ export async function salvarVencimento(
   await lembrarTipo('vencimento')
   revalidarTudo()
   redirect('/vencimentos?salvo=vencimento')
+}
+
+const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+export async function salvarTroca(_estado: EstadoTroca, dados: FormData): Promise<EstadoTroca> {
+  const [pecas, trocas] = await Promise.all([listarPecas(), listarTrocas()])
+  const idTxt = texto(dados.get('id'))
+  // Ao editar, a peça atual continua válida mesmo se foi desativada depois.
+  const atual = idTxt !== '' ? trocas.find((t) => t.id === Number(idTxt)) : undefined
+  const validas = pecas.map((p) => p.id)
+  if (atual) validas.push(atual.pecaId)
+  const d = decidirTroca(dados, validas)
+  if (!d.gravar) return d.estado
+  if (d.editandoId !== null && !atual) return { erros: ['Troca não encontrada.'], valores: d.estado.valores }
+
+  const categorias = await listarCategorias()
+  const manutencao = categorias.find((c) => semAcento(c.nome) === 'manutencao')
+  if (d.gravar.valor !== null && !manutencao) {
+    return {
+      erros: ['Cadastre a categoria Manutenção para lançar o valor da troca.'],
+      valores: d.estado.valores,
+    }
+  }
+  const categoriaId = manutencao?.id ?? 0
+
+  if (d.editandoId !== null) {
+    await atualizarTroca(d.editandoId, d.gravar, categoriaId)
+  } else {
+    const peca = pecas.find((p) => p.id === d.gravar!.pecaId)
+    const { data, odometro, valor } = d.gravar
+    await criarTroca(d.gravar, categoriaId)
+    if (d.agendar && peca && (peca.vidaUtilKm !== null || peca.vidaUtilMeses !== null)) {
+      await criarVencimento({
+        descricao: `Troca: ${peca.nome}`,
+        categoria: manutencao?.nome ?? 'Manutenção',
+        dataAlvo: peca.vidaUtilMeses !== null ? somarMeses(data, peca.vidaUtilMeses) : null,
+        odometroAlvo: peca.vidaUtilKm !== null ? odometro + peca.vidaUtilKm : null,
+        recorrente: true,
+        intervaloMeses: peca.vidaUtilMeses,
+        intervaloKm: peca.vidaUtilKm,
+        valorEstimado: valor,
+      })
+    }
+  }
+  await lembrarTipo('troca')
+  revalidarTudo()
+  redirect('/pecas?salvo=troca')
+}
+
+export async function removerTroca(id: number): Promise<void> {
+  await excluirTroca(id)
+  revalidarTudo()
+  redirect('/pecas')
 }
