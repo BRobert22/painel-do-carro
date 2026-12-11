@@ -83,3 +83,30 @@ export const vencimento = pgTable('vencimento', {
   valorEstimado: numeric('valor_estimado', { precision: 10, scale: 2 }),
   pago: boolean('pago').notNull().default(false),
 })
+
+export const peca = pgTable(
+  'peca',
+  {
+    id: serial('id').primaryKey(),
+    nome: text('nome').notNull(),
+    ativa: boolean('ativa').notNull().default(true),
+    vidaUtilKm: integer('vida_util_km'),
+    vidaUtilMeses: integer('vida_util_meses'),
+  },
+  (t) => [uniqueIndex('peca_nome_lower_unique').on(sql`lower(${t.nome})`)],
+)
+
+export const troca = pgTable('troca', {
+  id: serial('id').primaryKey(),
+  veiculoId: integer('veiculo_id')
+    .notNull()
+    .references(() => veiculo.id),
+  pecaId: integer('peca_id')
+    .notNull()
+    .references(() => peca.id),
+  data: date('data', { mode: 'string' }).notNull(),
+  odometro: integer('odometro').notNull(),
+  observacao: text('observacao'),
+  valor: numeric('valor', { precision: 10, scale: 2 }),
+  despesaId: integer('despesa_id').references(() => despesa.id),
+})

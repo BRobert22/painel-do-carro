@@ -2,7 +2,7 @@ import { desc, eq } from 'drizzle-orm'
 import type { Despesa } from '../../domain/tipos'
 import { db } from '../client'
 import { paraNumero } from '../numero'
-import { categoria, despesa } from '../schema'
+import { categoria, despesa, troca } from '../schema'
 import { obterVeiculoId } from './veiculo'
 
 export interface NovaDespesa {
@@ -87,6 +87,10 @@ export async function atualizarDespesa(id: number, n: NovaDespesa): Promise<void
   await db.update(despesa).set(valores(n)).where(eq(despesa.id, id))
 }
 
+/** Uma troca ligada à despesa continua existindo, só sem o valor lançado como despesa. */
 export async function excluirDespesa(id: number): Promise<void> {
-  await db.delete(despesa).where(eq(despesa.id, id))
+  await db.transaction(async (tx) => {
+    await tx.update(troca).set({ despesaId: null, valor: null }).where(eq(troca.despesaId, id))
+    await tx.delete(despesa).where(eq(despesa.id, id))
+  })
 }
