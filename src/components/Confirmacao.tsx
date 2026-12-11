@@ -4,6 +4,7 @@ const TEXTOS: Record<string, string> = {
   abastecimento: 'Abastecimento salvo.',
   despesa: 'Despesa salva.',
   vencimento: 'Vencimento salvo.',
+  troca: 'Troca salva.',
   agendado: 'Despesa salva e próximo vencimento agendado.',
   concluido: 'Vencimento concluído.',
 }

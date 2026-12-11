@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { salvarDespesa } from '../app/registrar/actions'
 import type { EstadoDespesa, ValoresDespesa } from '../lib/despesa-form'
+import { calcularParcelas } from '../domain/parcelas'
 import { formatarMoeda } from '../lib/formato'
 import { regraProxima } from '../lib/proxima'
 import { Campo, Erros } from './campos'
@@ -33,15 +34,21 @@ export function FormDespesa({
   const [odometro, setOdometro] = useState(
     v.odometro || (editando || ultimoOdometro === null ? '' : String(ultimoOdometro)),
   )
-  const [parcelas, setParcelas] = useState(v.parcelas || '1')
+  const [parcelas, setParcelas] = useState(v.parcelas)
   const [agendar, setAgendar] = useState(true)
 
   const categoria = categorias.find((c) => String(c.id) === categoriaId)
   const regra = !editando && categoria ? regraProxima(categoria.nome) : null
   const numeroParcelas = Number(parcelas) || 1
   const totalNumero = Number(valor.replace(',', '.'))
-  const porParcela =
-    numeroParcelas > 1 && totalNumero > 0 ? formatarMoeda(totalNumero / numeroParcelas) : null
+  let resumoParcelas: string | null = null
+  if (numeroParcelas > 1 && numeroParcelas <= 60 && totalNumero > 0) {
+    const [primeira, segunda] = calcularParcelas({ data: '2000-01-01', valor: totalNumero, parcelas: numeroParcelas })
+    resumoParcelas =
+      primeira.valor === segunda.valor
+        ? `${numeroParcelas}x de ${formatarMoeda(primeira.valor)}`
+        : `1ª de ${formatarMoeda(primeira.valor)} e ${numeroParcelas - 1}x de ${formatarMoeda(segunda.valor)}`
+  }
   const pronto = categoriaId !== '' && Number(valor.replace(',', '.')) > 0 && descricao.trim() !== ''
 
   return (
@@ -84,7 +91,7 @@ export function FormDespesa({
 
         <Campo
           rotulo="Parcelas"
-          ajuda={porParcela ? `${numeroParcelas}x de ${porParcela}, uma por mês a partir da data` : '1 = à vista'}
+          ajuda={resumoParcelas ? `${resumoParcelas}, uma por mês a partir da data` : '1 = à vista'}
         >
           <span className="entrada">
             <input

@@ -32,9 +32,14 @@ export default async function Inicio() {
           {formatarData(hoje)}
         </p>
       </div>
-      <Link href="/ajustes" className="icone-botao so-celular" aria-label="Ajustes">
-        <Icone nome="ajustes" />
-      </Link>
+      <span className="linha so-celular">
+        <Link href="/pecas" className="icone-botao" aria-label="Peças">
+          <Icone nome="pecas" />
+        </Link>
+        <Link href="/ajustes" className="icone-botao" aria-label="Ajustes">
+          <Icone nome="ajustes" />
+        </Link>
+      </span>
     </div>
   )
 

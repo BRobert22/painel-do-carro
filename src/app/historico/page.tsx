@@ -111,7 +111,7 @@ export default async function PaginaHistorico({
                               </span>
                             )}
                             {r.tipo === 'despesa' && r.parcelas > 1 && (
-                              <span className="sub">{r.parcelas}x de {formatarMoeda(r.total / r.parcelas)}</span>
+                              <span className="sub">em {r.parcelas}x</span>
                             )}
                           </span>
                         </Link>
@@ -149,7 +149,7 @@ export default async function PaginaHistorico({
                       {r.tipo === 'despesa' && (
                         <span className="sub">
                           {' '}· {r.categoria}
-                          {r.parcelas > 1 && ` · ${r.parcelas}x de ${formatarMoeda(r.total / r.parcelas)}`}
+                          {r.parcelas > 1 && ` · em ${r.parcelas}x`}
                         </span>
                       )}
                     </td>
