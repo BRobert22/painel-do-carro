@@ -110,6 +110,9 @@ export default async function PaginaHistorico({
                                 {r.parcial ? 'Parcial' : `${formatarKmPorL(r.kmPorL!)} km/L`}
                               </span>
                             )}
+                            {r.tipo === 'despesa' && r.parcelas > 1 && (
+                              <span className="sub">{r.parcelas}x de {formatarMoeda(r.total / r.parcelas)}</span>
+                            )}
                           </span>
                         </Link>
                       </li>
