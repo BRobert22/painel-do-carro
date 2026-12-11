@@ -73,12 +73,20 @@ _Avoid_: Prestação
 ### Peças
 
 **Peça**:
-Item do veículo cuja durabilidade se acompanha (óleo e filtro, pneus, pastilhas, bateria, correia). A lista é editável pelo usuário e pode ter vida útil esperada. Pneus são uma peça só, salvo se o usuário separar dianteiros e traseiros.
+Item do veículo cuja durabilidade se acompanha (óleo do motor, pneus, pastilhas, bateria, correia). Nasce quando é usada pela primeira vez, a partir do Catálogo de peças ou de um nome novo digitado, e pode ter vida útil esperada. Pneus são uma peça só, salvo se o usuário separar dianteiros e traseiros.
 _Avoid_: Componente, item
 
+**Catálogo de peças**:
+Lista de peças comuns de um carro, agrupadas por sistema (motor, freios, suspensão…), com vida útil típica como sugestão. É a base da busca ao registrar uma Manutenção; o que não está nela se cria digitando o nome.
+_Avoid_: Estoque
+
+**Manutenção**:
+O que se lança em Registrar para serviços no carro. Com Peça, vira uma Troca; sem peça (mão de obra, revisão), é uma Despesa da categoria Manutenção.
+_Avoid_: Serviço
+
 **Troca**:
-Registro de que uma Peça foi trocada, com data e o km do odômetro em que ocorreu, digitado pelo usuário (inclusive de trocas anteriores ao app). Pode ter valor e observação, e gerar a Despesa correspondente.
-_Avoid_: Manutenção (é categoria de Despesa), serviço
+Registro de que uma Peça foi trocada, com data e o km do odômetro em que ocorreu, digitado pelo usuário (inclusive de trocas anteriores ao app) ou, se vazio, estimado pela data entre dois abastecimentos e marcado como estimado. Pode ter valor, parcelas e observação, e gerar a Despesa correspondente.
+_Avoid_: serviço
 
 **Durabilidade**:
 Km e meses que uma Peça durou, entre uma Troca e a seguinte. A peça em uso mostra os km rodados desde a última Troca.

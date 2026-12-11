@@ -6,12 +6,13 @@ import { ehNomeDuplicado } from './categorias'
 
 export { ehNomeDuplicado }
 
-export type PecaCadastro = PecaBase & { ativa: boolean }
+export type PecaCadastro = PecaBase & { ativa: boolean; grupo: string | null }
 
 export interface NovaPeca {
   nome: string
   vidaUtilKm: number | null
   vidaUtilMeses: number | null
+  grupo?: string | null
 }
 
 const mapear = (l: typeof peca.$inferSelect): PecaCadastro => ({
@@ -20,6 +21,7 @@ const mapear = (l: typeof peca.$inferSelect): PecaCadastro => ({
   ativa: l.ativa,
   vidaUtilKm: l.vidaUtilKm,
   vidaUtilMeses: l.vidaUtilMeses,
+  grupo: l.grupo,
 })
 
 export async function listarPecas(incluirInativas = false): Promise<PecaCadastro[]> {
@@ -32,7 +34,12 @@ export async function listarPecas(incluirInativas = false): Promise<PecaCadastro
 export async function criarPeca(n: NovaPeca): Promise<PecaCadastro> {
   const [l] = await db
     .insert(peca)
-    .values({ nome: n.nome.trim(), vidaUtilKm: n.vidaUtilKm, vidaUtilMeses: n.vidaUtilMeses })
+    .values({
+      nome: n.nome.trim(),
+      vidaUtilKm: n.vidaUtilKm,
+      vidaUtilMeses: n.vidaUtilMeses,
+      grupo: n.grupo ?? null,
+    })
     .returning()
   return mapear(l)
 }

@@ -9,7 +9,7 @@ import { Confirmacao } from '../../components/Confirmacao'
 import { EstadoVazio } from '../../components/EstadoVazio'
 import { Icone } from '../../components/Icone'
 import { formatarData, formatarMoeda, hojeSaoPaulo } from '../../lib/formato'
-import { montarPecas } from '../../lib/pecas-view'
+import { agruparPorGrupo, montarPecas } from '../../lib/pecas-view'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +32,7 @@ export default async function PaginaPecas({
   const hoje = hojeSaoPaulo()
   const odometro = odometroAtual(abastecimentos, despesas, veiculo.odometroInicial, trocas)
   const resumos = montarPecas(pecas, trocas, hoje, odometro)
+  const grupos = agruparPorGrupo(resumos, pecas)
   const trocasPorPeca = new Map<number, typeof trocas>()
   for (const t of trocas) trocasPorPeca.set(t.pecaId, [...(trocasPorPeca.get(t.pecaId) ?? []), t])
 
@@ -39,9 +40,9 @@ export default async function PaginaPecas({
     <>
       <div className="topo">
         <h1 className="title">Peças</h1>
-        <Link href="/registrar?tipo=troca" className="btn sm q">
+        <Link href="/registrar?tipo=manutencao" className="btn sm q">
           <Icone nome="registrar" tamanho={20} />
-          Troca
+          Manutenção
         </Link>
       </div>
       <Confirmacao salvo={salvo} />
@@ -51,11 +52,14 @@ export default async function PaginaPecas({
           icone="pecas"
           titulo="Nenhuma troca registrada"
           texto="Registre a troca do óleo, dos pneus e de outras peças com o km do carro para ver quanto cada uma já rodou e quanto durou."
-          acao={{ href: '/registrar?tipo=troca', rotulo: 'Registrar troca' }}
+          acao={{ href: '/registrar?tipo=manutencao', rotulo: 'Registrar manutenção' }}
         />
       ) : (
+        grupos.map(({ grupo, resumos: doGrupo }) => (
+        <section key={grupo} aria-label={grupo}>
+        <h2 className="headline" style={{ margin: '16px 0 8px' }}>{grupo}</h2>
         <div className="grade dois">
-          {resumos.map((r) => {
+          {doGrupo.map((r) => {
             const historico = trocasPorPeca.get(r.peca.id) ?? []
             const progresso = Math.max(r.emUso?.percentualKm ?? 0, r.emUso?.percentualMeses ?? 0)
             return (
@@ -112,12 +116,17 @@ export default async function PaginaPecas({
                       return (
                         <li key={t.id}>
                           <Link
-                            href={`/registrar?tipo=troca&editar=${t.id}`}
+                            href={`/registrar?tipo=manutencao&editar=${t.id}`}
                             className="li"
                             aria-label={`Editar troca de ${r.peca.nome} de ${formatarData(t.data)}`}
                           >
                             <span className="cresce">
-                              <span className="titulo">{formatarData(t.data)} · {km(t.odometro)}</span>
+                              <span className="titulo">
+                                {formatarData(t.data)} · {t.odometroEstimado ? '≈ ' : ''}{km(t.odometro)}
+                                {t.odometroEstimado && (
+                                  <span className="sub" title="Km estimado pela data, entre dois abastecimentos. Edite a troca para corrigir."> · estimado</span>
+                                )}
+                              </span>
                               <span className="sub" style={{ display: 'block' }}>
                                 {d
                                   ? d.km !== null
@@ -138,6 +147,8 @@ export default async function PaginaPecas({
             )
           })}
         </div>
+        </section>
+        ))
       )}
     </>
   )

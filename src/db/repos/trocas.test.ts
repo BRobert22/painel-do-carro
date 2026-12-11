@@ -4,7 +4,7 @@ import { aplicarMigracoes } from '../migrate'
 import { semear } from '../seed'
 import { listarCategorias } from './categorias'
 import { excluirDespesa, listarDespesas } from './despesas'
-import { listarPecas } from './pecas'
+import { criarPeca } from './pecas'
 import { atualizarTroca, criarTroca, excluirTroca, listarTrocas, type NovaTroca } from './trocas'
 
 let manutencaoId = 0
@@ -27,7 +27,7 @@ beforeEach(async () => {
   await sql`TRUNCATE troca, peca, abastecimento, despesa, vencimento, categoria, veiculo RESTART IDENTITY CASCADE`
   await semear()
   manutencaoId = (await listarCategorias()).find((c) => c.nome === 'Manutenção')!.id
-  oleoId = (await listarPecas()).find((p) => p.nome === 'Óleo e filtro')!.id
+  oleoId = (await criarPeca({ nome: 'Óleo e filtro', vidaUtilKm: null, vidaUtilMeses: null })).id
 })
 
 afterAll(async () => {
@@ -35,6 +35,14 @@ afterAll(async () => {
 })
 
 describe('repositório de trocas', () => {
+  it('guarda o km estimado e as parcelas da despesa ligada', async () => {
+    const t = await criarTroca(base({ valor: 900, parcelas: 3, odometroEstimado: true }), manutencaoId)
+    expect((await listarTrocas())[0]).toMatchObject({ id: t.id, odometroEstimado: true })
+    expect((await listarDespesas())[0]).toMatchObject({ valor: 900, parcelas: 3 })
+    await atualizarTroca(t.id, base({ valor: 900, parcelas: 3, odometro: 81_000 }), manutencaoId)
+    expect((await listarTrocas())[0]).toMatchObject({ odometro: 81_000, odometroEstimado: false })
+  })
+
   it('troca sem valor não cria despesa', async () => {
     const t = await criarTroca(base(), manutencaoId)
     expect(t.despesaId).toBeNull()
