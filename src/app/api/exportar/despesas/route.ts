@@ -1,11 +1,15 @@
 import { listarDespesas } from '../../../../db/repos/despesas'
 import { gerarCsv } from '../../../../lib/csv'
-import { formatarData } from '../../../../lib/formato'
+import { formatarData, hojeSaoPaulo } from '../../../../lib/formato'
+import { intervaloDoPeriodo, lerPeriodo } from '../../../../lib/periodo'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
-  const itens = (await listarDespesas()).reverse() // repositório devolve novo -> antigo
+export async function GET(req: Request) {
+  const periodo = lerPeriodo(new URL(req.url).searchParams.get('periodo') ?? undefined)
+  const { inicio, fim } = intervaloDoPeriodo(periodo, hojeSaoPaulo())
+  // repositório devolve novo -> antigo
+  const itens = (await listarDespesas()).filter((d) => d.data >= inicio && d.data <= fim).reverse()
   const csv = gerarCsv(
     ['Data', 'Categoria', 'Descrição', 'Valor (R$)', 'Odômetro (km)', 'Fornecedor'],
     itens.map((d) => [formatarData(d.data), d.categoria, d.descricao, d.valor, d.odometro, d.fornecedor]),
@@ -13,7 +17,7 @@ export async function GET() {
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="despesas.csv"',
+      'Content-Disposition': `attachment; filename="despesas${periodo === 'tudo' ? '' : `-${periodo}`}.csv"`,
     },
   })
 }

@@ -1,6 +1,7 @@
 import { listarAbastecimentos } from '../../../../db/repos/abastecimentos'
 import { gerarCsv } from '../../../../lib/csv'
-import { formatarData } from '../../../../lib/formato'
+import { formatarData, hojeSaoPaulo } from '../../../../lib/formato'
+import { intervaloDoPeriodo, lerPeriodo } from '../../../../lib/periodo'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,8 +11,11 @@ const ROTULOS = {
   etanol: 'Etanol',
 } as const
 
-export async function GET() {
-  const itens = await listarAbastecimentos() // já em ordem cronológica (antigo -> novo)
+export async function GET(req: Request) {
+  const periodo = lerPeriodo(new URL(req.url).searchParams.get('periodo') ?? undefined)
+  const { inicio, fim } = intervaloDoPeriodo(periodo, hojeSaoPaulo())
+  // já em ordem cronológica (antigo -> novo)
+  const itens = (await listarAbastecimentos()).filter((a) => a.data >= inicio && a.data <= fim)
   const csv = gerarCsv(
     ['Data', 'Odômetro (km)', 'Litros', 'Tipo', 'Tanque cheio', 'Valor pago (R$)', 'Preço de tabela (R$/L)', 'Preço por litro (R$/L)'],
     itens.map((a) => [
@@ -28,7 +32,7 @@ export async function GET() {
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="abastecimentos.csv"',
+      'Content-Disposition': `attachment; filename="abastecimentos${periodo === 'tudo' ? '' : `-${periodo}`}.csv"`,
     },
   })
 }

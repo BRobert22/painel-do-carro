@@ -13,6 +13,7 @@
     "importar": "tsx scripts/importar-planilha.ts"
   },
   "dependencies": {
+    "@fontsource/figtree": "^5.3.1",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",

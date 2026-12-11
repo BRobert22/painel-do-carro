@@ -49,8 +49,11 @@ describe('situacaoVencimento', () => {
   it('hoje nao e vencido, e proximo', () => {
     expect(situacaoVencimento(venc({ dataAlvo: hoje }), hoje, 0)).toBe('proximo')
   })
-  it('proximo por 500 km', () => {
-    expect(situacaoVencimento(venc({ odometroAlvo: 80500 }), hoje, 80000)).toBe('proximo')
+  it('proximo por 2.000 km', () => {
+    expect(situacaoVencimento(venc({ odometroAlvo: 82000 }), hoje, 80000)).toBe('proximo')
+  })
+  it('2.001 km ainda e ok', () => {
+    expect(situacaoVencimento(venc({ odometroAlvo: 82001 }), hoje, 80000)).toBe('ok')
   })
   it('ok', () => {
     expect(

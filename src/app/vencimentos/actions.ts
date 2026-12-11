@@ -1,33 +1,16 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { listarCategorias } from '../../db/repos/categorias'
+import { redirect } from 'next/navigation'
 import {
-  criarVencimento,
   excluirVencimento,
   marcarComoPago,
   VencimentoIndisponivelError,
 } from '../../db/repos/vencimentos'
-import {
-  decidirPagamento,
-  decidirVencimento,
-  type EstadoPagamento,
-  type EstadoVencimento,
-} from '../../lib/vencimento-form'
+import { decidirPagamento, type EstadoPagamento } from '../../lib/vencimento-form'
 
 function revalidarVencimentos(): void {
-  for (const p of ['/vencimentos', '/despesas', '/', '/analises']) revalidatePath(p)
-}
-
-export async function salvarVencimento(
-  _estado: EstadoVencimento,
-  dados: FormData,
-): Promise<EstadoVencimento> {
-  const d = decidirVencimento(dados, await listarCategorias())
-  if (!d.gravar) return d.estado
-  await criarVencimento(d.gravar)
-  revalidarVencimentos()
-  return d.estado
+  for (const p of ['/vencimentos', '/historico', '/', '/analises']) revalidatePath(p)
 }
 
 export async function pagarVencimento(
@@ -55,7 +38,7 @@ export async function pagarVencimento(
     }
   }
   revalidarVencimentos()
-  return d.estado
+  redirect('/vencimentos?salvo=concluido')
 }
 
 export async function removerVencimento(id: number): Promise<void> {

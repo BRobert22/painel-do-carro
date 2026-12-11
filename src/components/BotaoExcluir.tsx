@@ -4,9 +4,12 @@
 export function BotaoExcluir({
   acao,
   descricao,
+  discreto = false,
 }: {
   acao: () => Promise<void>
   descricao: string
+  /** Texto simples, para listas; o padrão é o botão secundário de largura total. */
+  discreto?: boolean
 }) {
   return (
     <form
@@ -15,7 +18,7 @@ export function BotaoExcluir({
         if (!window.confirm(`Excluir ${descricao}? Não dá para desfazer.`)) e.preventDefault()
       }}
     >
-      <button type="submit" className="perigo">Excluir</button>
+      <button type="submit" className={discreto ? 'btn q sm' : 'btn s cheio'}>Excluir</button>
     </form>
   )
 }
