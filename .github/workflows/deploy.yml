@@ -63,12 +63,16 @@ jobs:
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: producao
+    permissions:
+      contents: read
+      id-token: write   # necessário para o login OIDC no Tailscale
     steps:
       - name: Entrar na tailnet (nó temporário com a tag do CI)
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          # Identidade federada (OIDC): sem segredo guardado; o Client ID e a audience são públicos.
+          oauth-client-id: TM4XeTYKLV11CNTRL-kFxF9UNy1S11CNTRL
+          audience: api.tailscale.com/TM4XeTYKLV11CNTRL-kFxF9UNy1S11CNTRL
           tags: tag:ci
 
       # Alvo do deploy: o último do master, ou o commit/tag informado no "Run workflow" (rollback).
