@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import {
   criarCategoria,
   desativarCategoria,
@@ -18,7 +19,7 @@ import {
 import { hojeSaoPaulo } from '../../lib/formato'
 
 function revalidarTudo(): void {
-  for (const p of ['/configuracoes', '/despesas', '/', '/analises', '/abastecimentos']) revalidatePath(p)
+  for (const p of ['/ajustes', '/historico', '/', '/analises', '/registrar']) revalidatePath(p)
 }
 
 export async function salvarVeiculo(_e: EstadoVeiculo, dados: FormData): Promise<EstadoVeiculo> {
@@ -53,4 +54,11 @@ export async function desativarCategoriaAction(id: number): Promise<void> {
 export async function reativarCategoriaAction(id: number): Promise<void> {
   await reativarCategoria(id)
   revalidarTudo()
+}
+
+/** Primeiro uso: grava nome e odômetro atual e segue para o primeiro abastecimento. */
+export async function iniciarVeiculo(e: EstadoVeiculo, dados: FormData): Promise<EstadoVeiculo> {
+  const estado = await salvarVeiculo(e, dados)
+  if (!estado.ok) return estado
+  redirect('/registrar')
 }

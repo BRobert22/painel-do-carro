@@ -1,60 +1,156 @@
 'use client'
 
-import { useActionState } from 'react'
-import { salvarVencimento } from '../app/vencimentos/actions'
+import { useActionState, useState } from 'react'
+import { salvarVencimento } from '../app/registrar/actions'
 import type { EstadoVencimento, ValoresVencimento } from '../lib/vencimento-form'
+import { Campo, Erros, Segmentado } from './campos'
 import type { OpcaoCategoria } from './FormDespesa'
 
 const inicial: EstadoVencimento = { erros: [] }
 
+type Por = 'data' | 'km' | 'ambos'
+
+function porInicial(v: ValoresVencimento): Por {
+  if (v.dataAlvo && v.odometroAlvo) return 'ambos'
+  if (v.odometroAlvo) return 'km'
+  return 'data'
+}
+
 export function FormVencimento({
   valores,
   categorias,
+  odometroAtual,
 }: {
   valores: ValoresVencimento
   categorias: OpcaoCategoria[]
+  odometroAtual: number | null
 }) {
   const [estado, acao, pendente] = useActionState(salvarVencimento, inicial)
-  // O React 19 reseta campos não controlados após a action: o eco vira o novo defaultValue.
   const v = estado.valores ?? valores
-  const chave = estado.valores ? JSON.stringify(estado.valores) : estado.ok ? 'ok' : 'form'
+  const [por, setPor] = useState<Por>(porInicial(v))
+  const [categoriaId, setCategoriaId] = useState(v.categoriaId || String(categorias[0]?.id ?? ''))
+  const [descricao, setDescricao] = useState(v.descricao)
+  const [repetir, setRepetir] = useState(v.recorrente)
+
+  const comData = por !== 'km'
+  const comKm = por !== 'data'
+
   return (
-    <form action={acao} className="form" key={chave}>
-      <label>Descrição
-        <input type="text" name="descricao" defaultValue={v.descricao} required />
-      </label>
-      <label>Categoria
-        <select name="categoriaId" defaultValue={v.categoriaId} required>
-          <option value="" disabled>Escolha...</option>
-          {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-        </select>
-      </label>
-      <label>Data alvo
-        <input type="date" name="dataAlvo" defaultValue={v.dataAlvo} />
-      </label>
-      <label>Km alvo
-        <input type="number" name="odometroAlvo" inputMode="numeric" min={1} step={1} defaultValue={v.odometroAlvo} />
-      </label>
-      <label className="check">
-        <input type="checkbox" name="recorrente" defaultChecked={v.recorrente} /> Recorrente
-      </label>
-      <label>Repetir a cada (meses)
-        <input type="number" name="intervaloMeses" inputMode="numeric" min={1} step={1} defaultValue={v.intervaloMeses} />
-      </label>
-      <label>Repetir a cada (km)
-        <input type="number" name="intervaloKm" inputMode="numeric" min={1} step={1} defaultValue={v.intervaloKm} />
-      </label>
-      <label>Valor estimado (R$, opcional)
-        <input type="number" name="valorEstimado" inputMode="decimal" min={0} step="0.01" defaultValue={v.valorEstimado} />
-      </label>
-      <p className="vazio">Informe a data alvo e/ou o km alvo. Se for recorrente, informe o intervalo em meses e/ou km.</p>
-      {estado.erros.length > 0 && (
-        <ul className="erros" role="alert">
-          {estado.erros.map((e) => <li key={e}>{e}</li>)}
-        </ul>
-      )}
-      {estado.ok && <p className="sucesso">Vencimento salvo.</p>}
-      <button type="submit" disabled={pendente}>{pendente ? 'Salvando...' : 'Salvar'}</button>
+    <form action={acao} className="registro">
+      <div className="campos">
+        <Campo rotulo="Descrição">
+          <span className="entrada">
+            <input
+              type="text"
+              name="descricao"
+              placeholder="Ex.: troca de óleo e filtro"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              autoFocus
+              required
+            />
+          </span>
+        </Campo>
+
+        <div className="campo">
+          <span className="rotulo">Categoria</span>
+          <div className="chips" role="radiogroup" aria-label="Categoria">
+            {categorias.map((c) => (
+              <label key={c.id} className="chip">
+                <input
+                  type="radio"
+                  name="categoriaId"
+                  value={c.id}
+                  checked={categoriaId === String(c.id)}
+                  onChange={() => setCategoriaId(String(c.id))}
+                />
+                {c.nome}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="campo">
+          <span className="rotulo">Vence por</span>
+          <Segmentado
+            nome="por"
+            rotulo="Vence por"
+            opcoes={[
+              { valor: 'data', rotulo: 'Data' },
+              { valor: 'km', rotulo: 'Quilometragem' },
+              { valor: 'ambos', rotulo: 'Os dois' },
+            ]}
+            valor={por}
+            onChange={(x) => setPor(x as Por)}
+          />
+        </div>
+
+        {comData && (
+          <Campo rotulo="Data">
+            <span className="entrada">
+              <input type="date" name="dataAlvo" defaultValue={v.dataAlvo} required />
+            </span>
+          </Campo>
+        )}
+        {comKm && (
+          <Campo
+            rotulo="Quilometragem"
+            ajuda={odometroAtual !== null ? `Odômetro atual: ${odometroAtual.toLocaleString('pt-BR')} km` : undefined}
+          >
+            <span className="entrada">
+              <input
+                name="odometroAlvo"
+                inputMode="numeric"
+                autoComplete="off"
+                defaultValue={v.odometroAlvo || (odometroAtual !== null ? String(odometroAtual) : '')}
+                required
+              />
+              <span className="u">km</span>
+            </span>
+          </Campo>
+        )}
+
+        <label className="interruptor">
+          <span className="texto">
+            <span className="titulo headline">Repetir</span>
+            <span className="ajuda">Ao concluir, agenda o próximo automaticamente.</span>
+          </span>
+          <input type="checkbox" name="recorrente" checked={repetir} onChange={(e) => setRepetir(e.target.checked)} />
+          <span className="trilho" aria-hidden="true" />
+        </label>
+
+        {repetir && (
+          <div className="duas">
+            <Campo rotulo="A cada (meses)">
+              <span className="entrada">
+                <input name="intervaloMeses" inputMode="numeric" autoComplete="off" defaultValue={v.intervaloMeses} />
+                <span className="u">meses</span>
+              </span>
+            </Campo>
+            <Campo rotulo="A cada (km)">
+              <span className="entrada">
+                <input name="intervaloKm" inputMode="numeric" autoComplete="off" defaultValue={v.intervaloKm} />
+                <span className="u">km</span>
+              </span>
+            </Campo>
+          </div>
+        )}
+
+        <Campo rotulo="Valor estimado (opcional)">
+          <span className="entrada">
+            <span className="u">R$</span>
+            <input name="valorEstimado" inputMode="decimal" autoComplete="off" placeholder="0,00" defaultValue={v.valorEstimado} />
+          </span>
+        </Campo>
+
+        <Erros lista={estado.erros} />
+      </div>
+
+      <div className="acao-fixa">
+        <button type="submit" className="btn cheio" disabled={descricao.trim() === '' || categoriaId === '' || pendente}>
+          {pendente ? 'Salvando…' : 'Salvar vencimento'}
+        </button>
+      </div>
     </form>
   )
 }

@@ -3,9 +3,9 @@ const litros = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 3,
   maximumFractionDigits: 3,
 })
-const duasCasas = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+const umaCasa = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
 })
 const dataSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
 
@@ -22,8 +22,9 @@ export function formatarLitros(n: number): string {
   return litros.format(n)
 }
 
+/** Consumo com uma casa decimal: `12,4`. */
 export function formatarKmPorL(n: number): string {
-  return duasCasas.format(n)
+  return umaCasa.format(n)
 }
 
 export function formatarPrecoLitro(n: number): string {

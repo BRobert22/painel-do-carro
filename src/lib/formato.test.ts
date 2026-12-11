@@ -18,7 +18,7 @@ describe('formato pt-BR', () => {
   })
   it('litros e km/L', () => {
     expect(formatarLitros(33.2)).toBe('33,200')
-    expect(formatarKmPorL(12.345)).toMatch(/^12,3[45]$/)
+    expect(formatarKmPorL(12.345)).toBe('12,3')
   })
   it('hoje em São Paulo é YYYY-MM-DD', () => {
     expect(hojeSaoPaulo()).toMatch(/^\d{4}-\d{2}-\d{2}$/)

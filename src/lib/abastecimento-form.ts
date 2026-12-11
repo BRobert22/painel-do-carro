@@ -1,6 +1,7 @@
 import { dataValida, lerNumero, texto } from './entrada'
 import { validarAbastecimento } from '../domain/validacao'
 import type { Abastecimento, NovoAbastecimento, TipoCombustivel } from '../domain/tipos'
+import type { ResultadoAbastecimento } from './abastecimento-resultado'
 
 export interface ValoresForm {
   id: string
@@ -17,6 +18,8 @@ export interface EstadoForm {
   erros: string[]
   avisos: string[]
   ok?: boolean
+  /** Presente ao criar um abastecimento: o que mostrar depois de salvar. */
+  resultado?: ResultadoAbastecimento
   /** Valores digitados, devolvidos quando não gravou, para o formulário não perdê-los. */
   valores?: ValoresForm
 }

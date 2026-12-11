@@ -14,7 +14,7 @@ export interface Vencimento {
 export type SituacaoVencimento = 'vencido' | 'proximo' | 'ok'
 
 const DIAS_PROXIMO = 30
-const KM_PROXIMO = 500
+const KM_PROXIMO = 2000
 
 function partes(data: string): [number, number, number] {
   const [a, m, d] = data.split('-').map(Number)
@@ -35,7 +35,7 @@ export function somarMeses(data: string, meses: number): string {
   return `${pad(anoDest, 4)}-${pad(mesDest, 2)}-${pad(diaDest, 2)}`
 }
 
-function diasEntre(de: string, ate: string): number {
+export function diasEntre(de: string, ate: string): number {
   const [a1, m1, d1] = partes(de)
   const [a2, m2, d2] = partes(ate)
   return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000)

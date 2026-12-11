@@ -1,5 +1,6 @@
 import { calcularIntervalos } from '../domain/consumo'
 import {
+  consumoMedio,
   consumoPorMes,
   consumoPorTipo,
   resumoPeriodo,
@@ -24,8 +25,26 @@ export interface TipoConsumo {
   kmPorL: number | null
 }
 
+export interface CombustivelAnalise {
+  chave: 'gasolina_comum' | 'gasolina_aditivada' | 'etanol'
+  rotulo: string
+  kmPorL: number | null
+  /** Custo por km nos intervalos puros deste combustível. */
+  custoPorKm: number | null
+}
+
+export interface CategoriaCusto {
+  rotulo: string
+  valor: number
+}
+
 export interface Analises {
   resumo: ResumoPeriodo
+  /** km/L do período inteiro (km e litros dos intervalos entre tanques cheios). */
+  consumoMedioPeriodo: number | null
+  porCombustivel: CombustivelAnalise[]
+  /** Combustível e despesas por categoria no período, do maior para o menor. */
+  custoPorCategoria: CategoriaCusto[]
   consumoMensal: { mes: string; kmPorL: number }[]
   precoMensal: { mes: string; preco: number }[]
   porTipo: TipoConsumo[]
@@ -87,8 +106,41 @@ export function montarAnalises(
     kmPorL: tipos[chave].kmPorL,
   }))
 
+  const posicao = new Map(ordenados.map((a, i) => [a.id, i]))
+  const custoKm = { gasolina_comum: [0, 0], gasolina_aditivada: [0, 0], etanol: [0, 0] }
+  for (const i of intervalos) {
+    if (i.classificacao !== 'puro' || i.tipo === null) continue
+    const de = (posicao.get(i.inicio.id) ?? 0) + 1
+    const ate = posicao.get(i.fim.id) ?? 0
+    const custo = ordenados.slice(de, ate + 1).reduce((t, a) => t + a.valorPago, 0)
+    custoKm[i.tipo][0] += custo
+    custoKm[i.tipo][1] += i.km
+  }
+  const porCombustivel = (['gasolina_comum', 'gasolina_aditivada', 'etanol'] as const).map(
+    (chave) => ({
+      chave,
+      rotulo: ROTULOS[chave],
+      kmPorL: tipos[chave].kmPorL,
+      custoPorKm: custoKm[chave][1] > 0 ? custoKm[chave][0] / custoKm[chave][1] : null,
+    }),
+  )
+
+  const resumo = resumoPeriodo(abastecimentos, despesas, inicio, fim)
+  const categorias = new Map<string, number>()
+  if (resumo.gastoCombustivel > 0) categorias.set('Combustível', resumo.gastoCombustivel)
+  for (const d of despesas) {
+    if (d.data < inicio || d.data > fim) continue
+    categorias.set(d.categoria, (categorias.get(d.categoria) ?? 0) + d.valor)
+  }
+  const custoPorCategoria = [...categorias.entries()]
+    .map(([rotulo, valor]) => ({ rotulo, valor }))
+    .sort((a, b) => b.valor - a.valor)
+
   return {
-    resumo: resumoPeriodo(abastecimentos, despesas, inicio, fim),
+    resumo,
+    consumoMedioPeriodo: consumoMedio(intervalos, intervalos.length),
+    porCombustivel,
+    custoPorCategoria,
     consumoMensal,
     precoMensal: tabela.flatMap((l) => (l.precoMedio === null ? [] : [{ mes: l.mes, preco: l.precoMedio }])),
     porTipo,

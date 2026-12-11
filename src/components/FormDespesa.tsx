@@ -1,8 +1,10 @@
 'use client'
 
-import { useActionState } from 'react'
-import { salvarDespesa } from '../app/despesas/actions'
+import { useActionState, useState } from 'react'
+import { salvarDespesa } from '../app/registrar/actions'
 import type { EstadoDespesa, ValoresDespesa } from '../lib/despesa-form'
+import { regraProxima } from '../lib/proxima'
+import { Campo, Erros } from './campos'
 
 export interface OpcaoCategoria {
   id: number
@@ -14,45 +16,126 @@ const inicial: EstadoDespesa = { erros: [] }
 export function FormDespesa({
   valores,
   categorias,
+  ultimoOdometro,
+  editando,
 }: {
   valores: ValoresDespesa
   categorias: OpcaoCategoria[]
+  ultimoOdometro: number | null
+  editando: boolean
 }) {
   const [estado, acao, pendente] = useActionState(salvarDespesa, inicial)
-  // O React 19 reseta campos não controlados após a action: o eco vira o novo defaultValue.
   const v = estado.valores ?? valores
-  const chave = estado.valores ? JSON.stringify(estado.valores) : estado.ok ? 'ok' : 'form'
+  const [categoriaId, setCategoriaId] = useState(v.categoriaId || String(categorias[0]?.id ?? ''))
+  const [valor, setValor] = useState(v.valor)
+  const [descricao, setDescricao] = useState(v.descricao)
+  const [odometro, setOdometro] = useState(
+    v.odometro || (editando || ultimoOdometro === null ? '' : String(ultimoOdometro)),
+  )
+  const [agendar, setAgendar] = useState(true)
+
+  const categoria = categorias.find((c) => String(c.id) === categoriaId)
+  const regra = !editando && categoria ? regraProxima(categoria.nome) : null
+  const pronto = categoriaId !== '' && Number(valor.replace(',', '.')) > 0 && descricao.trim() !== ''
+
   return (
-    <form action={acao} className="form" key={chave}>
+    <form action={acao} className="registro">
       {v.id !== '' && <input type="hidden" name="id" value={v.id} />}
-      <label>Data
-        <input type="date" name="data" defaultValue={v.data} required />
-      </label>
-      <label>Categoria
-        <select name="categoriaId" defaultValue={v.categoriaId} required>
-          <option value="" disabled>Escolha...</option>
-          {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-        </select>
-      </label>
-      <label>Descrição
-        <input type="text" name="descricao" defaultValue={v.descricao} required />
-      </label>
-      <label>Valor (R$)
-        <input type="number" name="valor" inputMode="decimal" min={0} step="0.01" defaultValue={v.valor} required />
-      </label>
-      <label>Odômetro (km, opcional)
-        <input type="number" name="odometro" inputMode="numeric" min={0} step={1} defaultValue={v.odometro} />
-      </label>
-      <label>Fornecedor (opcional)
-        <input type="text" name="fornecedor" defaultValue={v.fornecedor} />
-      </label>
-      {estado.erros.length > 0 && (
-        <ul className="erros" role="alert">
-          {estado.erros.map((e) => <li key={e}>{e}</li>)}
-        </ul>
-      )}
-      {estado.ok && <p className="sucesso">Despesa salva.</p>}
-      <button type="submit" disabled={pendente}>{pendente ? 'Salvando...' : 'Salvar'}</button>
+      <div className="campos">
+        <div className="campo">
+          <span className="rotulo">Categoria</span>
+          <div className="chips" role="radiogroup" aria-label="Categoria">
+            {categorias.map((c) => (
+              <label key={c.id} className="chip">
+                <input
+                  type="radio"
+                  name="categoriaId"
+                  value={c.id}
+                  checked={categoriaId === String(c.id)}
+                  onChange={() => setCategoriaId(String(c.id))}
+                />
+                {c.nome}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <Campo rotulo="Valor">
+          <span className="entrada grande">
+            <span className="u">R$</span>
+            <input
+              name="valor"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0,00"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              autoFocus
+              required
+            />
+          </span>
+        </Campo>
+
+        <Campo rotulo="Descrição">
+          <span className="entrada">
+            <input
+              type="text"
+              name="descricao"
+              placeholder="Ex.: troca de óleo e filtro"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              required
+            />
+          </span>
+        </Campo>
+
+        <Campo rotulo="Data">
+          <span className="entrada">
+            <input type="date" name="data" defaultValue={v.data} required />
+          </span>
+        </Campo>
+
+        <Campo
+          rotulo="Odômetro (opcional)"
+          ajuda={ultimoOdometro !== null ? `Último valor: ${ultimoOdometro.toLocaleString('pt-BR')} km` : undefined}
+        >
+          <span className="entrada">
+            <input
+              name="odometro"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder={ultimoOdometro !== null ? ultimoOdometro.toLocaleString('pt-BR') : '0'}
+              value={odometro}
+              onChange={(e) => setOdometro(e.target.value.replace(/\D/g, ''))}
+            />
+            <span className="u">km</span>
+          </span>
+        </Campo>
+
+        {regra && (
+          <label className="interruptor">
+            <span className="texto">
+              <span className="titulo headline">Agendar a próxima</span>
+              <span className="ajuda">Cria o vencimento em {regra.texto}.</span>
+            </span>
+            <input
+              type="checkbox"
+              name="agendar"
+              checked={agendar}
+              onChange={(e) => setAgendar(e.target.checked)}
+            />
+            <span className="trilho" aria-hidden="true" />
+          </label>
+        )}
+
+        <Erros lista={estado.erros} />
+      </div>
+
+      <div className="acao-fixa">
+        <button type="submit" className="btn cheio" disabled={!pronto || pendente}>
+          {pendente ? 'Salvando…' : editando ? 'Salvar alterações' : 'Salvar despesa'}
+        </button>
+      </div>
     </form>
   )
 }

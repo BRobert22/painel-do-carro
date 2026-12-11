@@ -3,7 +3,7 @@ import { somarMeses } from '../domain/vencimentos'
 export type Periodo = '12m' | 'ano' | 'tudo'
 
 export const PERIODOS: { valor: Periodo; rotulo: string }[] = [
-  { valor: '12m', rotulo: 'Últimos 12 meses' },
+  { valor: '12m', rotulo: '12 meses' },
   { valor: 'ano', rotulo: 'Este ano' },
   { valor: 'tudo', rotulo: 'Tudo' },
 ]
