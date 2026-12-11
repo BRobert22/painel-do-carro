@@ -28,10 +28,6 @@ Fotos tiradas com os [dados de demonstração](#dados-de-demonstração) (tema e
 | --- | --- | --- |
 | ![Histórico](docs/screenshots/historico.png) | ![Análises](docs/screenshots/analises.png) | ![Registrar](docs/screenshots/registrar.png) |
 
-| Ajustes |
-| --- |
-| ![Ajustes](docs/screenshots/ajustes.png) |
-
 ## Stack
 
 Next.js (App Router, Server Components e Server Actions), TypeScript, Postgres 17 com Drizzle ORM, Vitest, Recharts. Empacotado com Docker; backup com `pg_dump`.
