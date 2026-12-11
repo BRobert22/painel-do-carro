@@ -174,8 +174,9 @@ export default async function PaginaRegistrar({
                   valor: editando.valor === null ? '' : String(editando.valor).replace('.', ','),
                   parcelas: despesaLigada && despesaLigada.parcelas > 1 ? String(despesaLigada.parcelas) : '',
                   observacao: editando.observacao ?? '',
+                  codigo: editando.codigo ?? '',
                 }
-              : { id: '', pecaId: '', pecaNome: '', data: hoje, odometro: '', odometroEstimado: false, valor: '', parcelas: '', observacao: '' }
+              : { id: '', pecaId: '', pecaNome: '', data: hoje, odometro: '', odometroEstimado: false, valor: '', parcelas: '', observacao: '', codigo: '' }
           }
         />
         {editando && (
@@ -204,7 +205,11 @@ export default async function PaginaRegistrar({
     <>
       <div className="topo">
         <h1 className="title">{titulo}</h1>
-        <Link href={editarId ? '/historico' : '/'} className="icone-botao" aria-label="Fechar">
+        <Link
+          href={editarId ? (tipo === 'manutencao' ? '/pecas' : '/historico') : '/'}
+          className="icone-botao"
+          aria-label="Fechar"
+        >
           <Icone nome="fechar" />
         </Link>
       </div>

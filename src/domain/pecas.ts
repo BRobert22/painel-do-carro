@@ -16,6 +16,8 @@ export interface TrocaBase {
   odometroEstimado?: boolean
   valor: number | null
   observacao: string | null
+  /** Código da peça (ex.: o da Toyota). */
+  codigo?: string | null
 }
 
 /** O que uma troca durou, até a troca seguinte da mesma peça. */

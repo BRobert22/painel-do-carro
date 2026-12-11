@@ -1,0 +1,1 @@
+ALTER TABLE "troca" ADD COLUMN "codigo" text;

@@ -18,6 +18,7 @@ describe('decidirTroca', () => {
       odometro: 45000,
       odometroEstimado: false,
       observacao: null,
+      codigo: null,
       valor: null,
       parcelas: 1,
     })
@@ -30,6 +31,10 @@ describe('decidirTroca', () => {
     expect(d.gravar).toMatchObject({ valor: 289.9, observacao: 'Dianteiros' })
     expect(d.editandoId).toBe(4)
     expect(d.agendar).toBe(true)
+  })
+  it('lê o código da peça sem espaços nas pontas', () => {
+    expect(decidirTroca(fd({ ...base, codigo: ' 166200Y061 ' }), [3]).gravar).toMatchObject({ codigo: '166200Y061' })
+    expect(decidirTroca(fd({ ...base, codigo: 'x'.repeat(61) }), [3]).gravar).toBeNull()
   })
   it('aceita data passada, sem comparar o km com outros lançamentos', () => {
     expect(decidirTroca(fd({ ...base, data: '2019-01-01', odometro: '10' }), [3]).gravar).not.toBeNull()

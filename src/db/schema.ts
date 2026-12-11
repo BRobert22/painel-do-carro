@@ -109,6 +109,7 @@ export const troca = pgTable('troca', {
   odometro: integer('odometro').notNull(),
   odometroEstimado: boolean('odometro_estimado').notNull().default(false),
   observacao: text('observacao'),
+  codigo: text('codigo'),
   valor: numeric('valor', { precision: 10, scale: 2 }),
   despesaId: integer('despesa_id').references(() => despesa.id),
 })

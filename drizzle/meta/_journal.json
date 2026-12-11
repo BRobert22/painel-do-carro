@@ -36,6 +36,13 @@
       "when": 1797005478403,
       "tag": "0004_superb_bug",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797012506174,
+      "tag": "0005_codigo_troca",
+      "breakpoints": true
     }
   ]
 }

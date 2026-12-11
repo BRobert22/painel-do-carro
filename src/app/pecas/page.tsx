@@ -133,6 +133,7 @@ export default async function PaginaPecas({
                                     ? `Durou ${km(d.km)} e ${mesesTexto(d.meses)}${d.custoPorKm !== null ? ` · ${formatarMoeda(d.custoPorKm)}/km` : ''}`
                                     : `Durou ${mesesTexto(d.meses)} (km inconsistente)`
                                   : 'Em uso'}
+                                {t.codigo ? ` · cód. ${t.codigo}` : ''}
                                 {t.observacao ? ` · ${t.observacao}` : ''}
                               </span>
                             </span>
