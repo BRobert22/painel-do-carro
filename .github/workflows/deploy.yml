@@ -9,6 +9,11 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit ou tag a publicar (vazio = último do master). Serve de rollback.'
+        required: false
+        default: ''
 
 # Um deploy por vez; um push novo espera o anterior terminar (não o cancela no meio).
 concurrency:
@@ -21,6 +26,7 @@ permissions:
 jobs:
   testes:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -37,37 +43,55 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/gasolina_test
       DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/gasolina_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx vitest run
+      # Informativo: hoje só o exceljs (usado no script de importação) tem alertas altos.
+      - name: Auditoria de dependências (não bloqueia)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
 
   deploy:
     needs: testes
+    timeout-minutes: 20
     # Só publica a partir do master (push ou execução manual); nunca em pull request.
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: producao
     steps:
       - name: Entrar na tailnet (nó temporário com a tag do CI)
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+
+      # Alvo do deploy: o último do master, ou o commit/tag informado no "Run workflow" (rollback).
+      # Migrações do banco só andam para frente: voltar para um commit antigo não desfaz migração.
+      - name: Definir o alvo
+        id: alvo
+        env:
+          REF_INFORMADA: ${{ inputs.ref }}
+        run: |
+          alvo="${REF_INFORMADA:-origin/master}"
+          [[ "$alvo" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "ref inválida"; exit 1; }
+          echo "alvo=$alvo" >> "$GITHUB_OUTPUT"
 
       # Atualiza o código num passo à parte: assim o deploy.sh que vai rodar já é a versão nova
       # e nunca é trocado no disco enquanto está executando.
       - name: Atualizar o código na VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-        run: tailscale ssh "deploy@${VPS_HOST}" "cd /opt/painel-do-carro && git fetch --prune origin master && git reset --hard origin/master"
+          ALVO: ${{ steps.alvo.outputs.alvo }}
+        run: tailscale ssh "deploy@${VPS_HOST}" "cd /opt/painel-do-carro && git fetch --prune --tags origin && git reset --hard '${ALVO}'"
 
       - name: Publicar na VPS (Tailscale SSH, sem chave)
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-        run: tailscale ssh "deploy@${VPS_HOST}" "bash /opt/painel-do-carro/deploy/deploy.sh"
+          ALVO: ${{ steps.alvo.outputs.alvo }}
+        run: tailscale ssh "deploy@${VPS_HOST}" "ALVO='${ALVO}' bash /opt/painel-do-carro/deploy/deploy.sh"

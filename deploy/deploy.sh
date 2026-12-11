@@ -2,7 +2,7 @@
 # Deploy na VPS: roda como o usuário "deploy", chamado pelo GitHub Actions (ou à mão).
 # Atualiza o código para o que está no origin/master, tira um backup, sobe os containers
 # e só dá certo se o app responder. Falhou = código de saída diferente de 0.
-# Variáveis (opcionais): REPO_DIR, BACKUP_DIR, PORTA, TENTATIVAS.
+# Variáveis (opcionais): REPO_DIR, BACKUP_DIR, PORTA, TENTATIVAS, ALVO (commit/tag; padrão origin/master).
 set -euo pipefail
 
 # Todo o código fica dentro de main() e a última linha chama main e sai: o bash lê o script
@@ -20,8 +20,8 @@ cd "$REPO_DIR"
 
 echo "==> Atualizando o código"
 anterior="$(git rev-parse --short HEAD)"
-git fetch --prune origin master
-git reset --hard origin/master      # esta cópia é só de deploy: nunca tem alterações locais
+git fetch --prune --tags origin
+git reset --hard "${ALVO:-origin/master}"      # esta cópia é só de deploy: nunca tem alterações locais
 atual="$(git rev-parse --short HEAD)"
 echo "    $anterior -> $atual"
 
