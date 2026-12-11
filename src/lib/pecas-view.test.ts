@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PecaCadastro } from '../db/repos/pecas'
 import type { TrocaListada } from '../db/repos/trocas'
-import { montarPecas, trocaDaDespesa } from './pecas-view'
+import { agruparPorGrupo, montarPecas, trocaDaDespesa } from './pecas-view'
 
 const peca = (id: number, nome: string, o: Partial<PecaCadastro> = {}): PecaCadastro => ({
   id,
@@ -9,6 +9,7 @@ const peca = (id: number, nome: string, o: Partial<PecaCadastro> = {}): PecaCada
   ativa: true,
   vidaUtilKm: null,
   vidaUtilMeses: null,
+  grupo: null,
   ...o,
 })
 let seq = 0
@@ -20,6 +21,7 @@ const troca = (pecaId: number, data: string, odometro: number): TrocaListada => 
   odometro,
   valor: null,
   observacao: null,
+  odometroEstimado: false,
   despesaId: null,
 })
 
@@ -55,4 +57,24 @@ describe('trocaDaDespesa', () => {
     expect(trocaDaDespesa([t], 10)).toBeNull()
   })
 })
+})
+
+describe('agruparPorGrupo', () => {
+  it('agrupa na ordem dos sistemas do carro e preserva a ordem dentro de cada grupo', () => {
+    const pecas = [
+      peca(1, 'Bateria', { grupo: 'Elétrica' }),
+      peca(2, 'Óleo do motor', { grupo: 'Motor' }),
+      peca(3, 'Correia dentada', { grupo: 'Motor' }),
+    ]
+    const resumos = montarPecas(pecas, [], '2026-12-11', 80_000)
+    const grupos = agruparPorGrupo(resumos, pecas)
+    expect(grupos.map((g) => g.grupo)).toEqual(['Motor', 'Elétrica'])
+    expect(grupos[0].resumos.map((r) => r.peca.nome)).toEqual(['Correia dentada', 'Óleo do motor'])
+  })
+
+  it('sem grupo usa o do catálogo pelo nome e, não achando, Outros', () => {
+    const pecas = [peca(1, 'Pastilhas de freio'), peca(2, 'Coisa esquisita')]
+    const grupos = agruparPorGrupo(montarPecas(pecas, [], '2026-12-11', null), pecas)
+    expect(grupos.map((g) => g.grupo)).toEqual(['Freios', 'Outros'])
+  })
 })

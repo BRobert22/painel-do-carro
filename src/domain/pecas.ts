@@ -12,6 +12,8 @@ export interface TrocaBase {
   pecaId: number
   data: string
   odometro: number
+  /** true quando o km foi estimado pelos abastecimentos, não digitado. */
+  odometroEstimado?: boolean
   valor: number | null
   observacao: string | null
 }

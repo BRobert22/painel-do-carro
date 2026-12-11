@@ -9,8 +9,11 @@ export interface NovaTroca {
   pecaId: number
   data: string
   odometro: number
+  odometroEstimado?: boolean
   observacao: string | null
   valor: number | null
+  /** Parcelas da despesa ligada (1 = à vista). */
+  parcelas?: number
 }
 
 export type TrocaListada = TrocaBase & { peca: string; despesaId: number | null }
@@ -21,6 +24,7 @@ const colunas = {
   peca: peca.nome,
   data: troca.data,
   odometro: troca.odometro,
+  odometroEstimado: troca.odometroEstimado,
   observacao: troca.observacao,
   valor: troca.valor,
   despesaId: troca.despesaId,
@@ -42,7 +46,7 @@ function valoresDespesa(n: NovaTroca, nomePeca: string, categoriaId: number) {
     descricao: `Troca: ${nomePeca}`,
     valor: String(n.valor),
     fornecedor: null,
-    parcelas: 1,
+    parcelas: n.parcelas ?? 1,
   }
 }
 
@@ -82,6 +86,7 @@ export async function criarTroca(n: NovaTroca, categoriaManutencaoId: number): P
         pecaId: n.pecaId,
         data: n.data,
         odometro: n.odometro,
+        odometroEstimado: n.odometroEstimado ?? false,
         observacao: n.observacao,
         valor: n.valor === null ? null : String(n.valor),
         despesaId,
@@ -120,6 +125,7 @@ export async function atualizarTroca(id: number, n: NovaTroca, categoriaManutenc
         pecaId: n.pecaId,
         data: n.data,
         odometro: n.odometro,
+        odometroEstimado: n.odometroEstimado ?? false,
         observacao: n.observacao,
         valor: n.valor === null ? null : String(n.valor),
         despesaId,

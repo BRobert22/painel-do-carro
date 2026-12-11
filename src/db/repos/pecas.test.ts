@@ -25,13 +25,18 @@ afterAll(async () => {
 })
 
 describe('repositório de peças', () => {
-  it('a semente cria as peças comuns uma única vez', async () => {
-    await semear()
-    const nomes = (await listarPecas()).map((p) => p.nome)
-    expect(nomes).toEqual(['Bateria', 'Correia dentada', 'Óleo e filtro', 'Pastilhas de freio', 'Pneus'])
+  it('a semente não cadastra peças: o catálogo as oferece e elas nascem quando usadas', async () => {
+    expect(await listarPecas()).toEqual([])
+  })
+
+  it('guarda o grupo da peça', async () => {
+    const p = await criarPeca({ nome: 'Pastilhas de freio', vidaUtilKm: 30_000, vidaUtilMeses: null, grupo: 'Freios' })
+    expect(p.grupo).toBe('Freios')
+    expect((await listarPecas())[0].grupo).toBe('Freios')
   })
 
   it('recusa nome duplicado sem diferenciar maiúsculas', async () => {
+    await criarPeca({ nome: 'Óleo e filtro', vidaUtilKm: null, vidaUtilMeses: null })
     await expect(criarPeca({ nome: 'óleo e filtro', vidaUtilKm: null, vidaUtilMeses: null })).rejects.toSatisfy(
       ehNomeDuplicado,
     )
@@ -46,7 +51,7 @@ describe('repositório de peças', () => {
   })
 
   it('desativar não apaga: some da lista padrão e volta com reativar', async () => {
-    const [primeira] = await listarPecas()
+    const primeira = await criarPeca({ nome: 'Bateria', vidaUtilKm: null, vidaUtilMeses: 36 })
     await desativarPeca(primeira.id)
     expect((await listarPecas()).some((p) => p.id === primeira.id)).toBe(false)
     expect((await listarPecas(true)).some((p) => p.id === primeira.id && !p.ativa)).toBe(true)

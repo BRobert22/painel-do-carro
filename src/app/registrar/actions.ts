@@ -11,10 +11,12 @@ import {
   listarAbastecimentos,
 } from '../../db/repos/abastecimentos'
 import { atualizarDespesa, criarDespesa, listarDespesas } from '../../db/repos/despesas'
-import { listarPecas } from '../../db/repos/pecas'
+import { criarPeca, listarPecas, reativarPeca, type PecaCadastro } from '../../db/repos/pecas'
 import { atualizarTroca, criarTroca, excluirTroca, listarTrocas } from '../../db/repos/trocas'
 import { obterVeiculo } from '../../db/repos/veiculo'
 import { concluirVencimentosAbertos, criarVencimento, listarVencimentosAbertos } from '../../db/repos/vencimentos'
+import { CATALOGO_PECAS, normalizarNome } from '../../domain/catalogo-pecas'
+import { estimarOdometro } from '../../domain/odometro-estimado'
 import { somarMeses } from '../../domain/vencimentos'
 import { decidirAbastecimento, type EstadoForm } from '../../lib/abastecimento-form'
 import { montarResultado } from '../../lib/abastecimento-resultado'
@@ -23,14 +25,14 @@ import { texto } from '../../lib/entrada'
 import { hojeSaoPaulo } from '../../lib/formato'
 import { regraProxima } from '../../lib/proxima'
 import { COOKIE_TIPO } from '../../lib/tipo-registro'
-import { decidirTroca, type EstadoTroca } from '../../lib/troca-form'
+import { decidirTroca, ecoarTroca, type EstadoTroca, type ValoresTroca } from '../../lib/troca-form'
 import { decidirVencimento, type EstadoVencimento } from '../../lib/vencimento-form'
 
 function revalidarTudo(): void {
   for (const p of ['/', '/historico', '/vencimentos', '/analises', '/registrar', '/pecas']) revalidatePath(p)
 }
 
-async function lembrarTipo(tipo: 'abastecimento' | 'despesa' | 'vencimento' | 'troca'): Promise<void> {
+async function lembrarTipo(tipo: 'abastecimento' | 'despesa' | 'vencimento' | 'manutencao'): Promise<void> {
   ;(await cookies()).set(COOKIE_TIPO, tipo, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 }
 
@@ -129,37 +131,73 @@ export async function salvarVencimento(
   redirect('/vencimentos?salvo=vencimento')
 }
 
-const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+const semAcento = normalizarNome
 
-export async function salvarTroca(_estado: EstadoTroca, dados: FormData): Promise<EstadoTroca> {
-  const [pecas, trocas] = await Promise.all([listarPecas(), listarTrocas()])
+/** Peça pelo nome: reaproveita a que já existe (reativando se preciso) ou cria, com grupo e vida útil do catálogo. */
+async function resolverPeca(nome: string): Promise<{ id: number; peca: PecaCadastro }> {
+  const todas = await listarPecas(true)
+  const existente = todas.find((p) => normalizarNome(p.nome) === normalizarNome(nome))
+  if (existente) {
+    if (!existente.ativa) await reativarPeca(existente.id)
+    return { id: existente.id, peca: existente }
+  }
+  const sugerida = CATALOGO_PECAS.find((c) => normalizarNome(c.nome) === normalizarNome(nome))
+  const criada = await criarPeca({
+    nome: sugerida?.nome ?? nome,
+    vidaUtilKm: sugerida?.vidaUtilKm ?? null,
+    vidaUtilMeses: sugerida?.vidaUtilMeses ?? null,
+    grupo: sugerida?.grupo ?? 'Outros',
+  })
+  return { id: criada.id, peca: criada }
+}
+
+/** Manutenção: com peça vira uma troca (acompanhada em Peças); sem peça, uma despesa de Manutenção. */
+export async function salvarManutencao(_estado: EstadoTroca, dados: FormData): Promise<EstadoTroca> {
+  const [pecas, trocas, categorias, abastecimentos] = await Promise.all([
+    listarPecas(),
+    listarTrocas(),
+    listarCategorias(),
+    listarAbastecimentos(),
+  ])
+  const manutencao = categorias.find((c) => semAcento(c.nome) === 'manutencao')
+  const eco = ecoarTroca(dados)
+
+  if (eco.pecaId === '' && eco.pecaNome.trim() === '' && eco.id === '') {
+    return salvarManutencaoSemPeca(dados, manutencao?.id ?? null, eco)
+  }
+
   const idTxt = texto(dados.get('id'))
   // Ao editar, a peça atual continua válida mesmo se foi desativada depois.
   const atual = idTxt !== '' ? trocas.find((t) => t.id === Number(idTxt)) : undefined
   const validas = pecas.map((p) => p.id)
   if (atual) validas.push(atual.pecaId)
-  const d = decidirTroca(dados, validas)
+  const d = decidirTroca(dados, validas, (data) => estimarOdometro(data, abastecimentos))
   if (!d.gravar) return d.estado
   if (d.editandoId !== null && !atual) return { erros: ['Troca não encontrada.'], valores: d.estado.valores }
 
-  const categorias = await listarCategorias()
-  const manutencao = categorias.find((c) => semAcento(c.nome) === 'manutencao')
   if (d.gravar.valor !== null && !manutencao) {
     return {
-      erros: ['Cadastre a categoria Manutenção para lançar o valor da troca.'],
+      erros: ['Cadastre a categoria Manutenção para lançar o valor da manutenção.'],
       valores: d.estado.valores,
     }
   }
   const categoriaId = manutencao?.id ?? 0
+  let pecaCadastro: PecaCadastro | undefined = pecas.find((p) => p.id === d.gravar!.pecaId)
+  const gravar = { ...d.gravar }
+  if (d.novaPeca !== null) {
+    const r = await resolverPeca(d.novaPeca)
+    gravar.pecaId = r.id
+    pecaCadastro = r.peca
+  }
 
   if (d.editandoId !== null) {
-    await atualizarTroca(d.editandoId, d.gravar, categoriaId)
+    await atualizarTroca(d.editandoId, gravar, categoriaId)
   } else {
-    const peca = pecas.find((p) => p.id === d.gravar!.pecaId)
-    const { data, odometro, valor } = d.gravar
-    await criarTroca(d.gravar, categoriaId)
+    const { data, odometro, valor } = gravar
+    await criarTroca(gravar, categoriaId)
     // A troca cumpre o vencimento aberto da mesma peça; o próximo (se agendado) o substitui.
-    if (peca) await concluirVencimentosAbertos(`Troca: ${peca.nome}`)
+    if (pecaCadastro) await concluirVencimentosAbertos(`Troca: ${pecaCadastro.nome}`)
+    const peca = pecaCadastro
     if (d.agendar && peca && (peca.vidaUtilKm !== null || peca.vidaUtilMeses !== null)) {
       await criarVencimento({
         descricao: `Troca: ${peca.nome}`,
@@ -173,9 +211,31 @@ export async function salvarTroca(_estado: EstadoTroca, dados: FormData): Promis
       })
     }
   }
-  await lembrarTipo('troca')
+  await lembrarTipo('manutencao')
   revalidarTudo()
   redirect('/pecas?salvo=troca')
+}
+
+async function salvarManutencaoSemPeca(
+  dados: FormData,
+  manutencaoId: number | null,
+  eco: ValoresTroca,
+): Promise<EstadoTroca> {
+  const volta = (erros: string[]): EstadoTroca => ({ erros, valores: eco })
+  if (manutencaoId === null) return volta(['Cadastre a categoria Manutenção para lançar manutenções.'])
+  const comoDespesa = new FormData()
+  comoDespesa.set('categoriaId', String(manutencaoId))
+  comoDespesa.set('data', eco.data)
+  comoDespesa.set('descricao', texto(dados.get('descricao')))
+  comoDespesa.set('valor', eco.valor)
+  comoDespesa.set('parcelas', eco.parcelas)
+  comoDespesa.set('odometro', eco.odometro)
+  const d = decidirDespesa(comoDespesa, [manutencaoId])
+  if (!d.gravar) return volta(d.estado.erros.map((e) => e.replace('Escolha uma categoria.', 'Escolha uma peça ou descreva a manutenção.')))
+  await criarDespesa(d.gravar)
+  await lembrarTipo('manutencao')
+  revalidarTudo()
+  redirect('/historico?salvo=despesa')
 }
 
 export async function removerTroca(id: number): Promise<void> {
