@@ -62,6 +62,32 @@ _Avoid_: Tipo de despesa
 Compromisso futuro do veículo, por data ou por km (IPVA, seguro, troca de óleo). Aparece na tela de próximos vencimentos, sem notificação.
 _Avoid_: Lembrete, alerta
 
+**Parcelamento**:
+Despesa paga em prestações (seguro, manutenção grande): um valor total dividido em número fixo de parcelas mensais, a partir da data da primeira. É um bloco só; não se altera uma parcela isolada.
+_Avoid_: Financiamento, prestação (sozinho)
+
+**Parcela**:
+Cada pagamento de um Parcelamento, com data e valor próprios. Entra nos indicadores no mês em que vence. Vale como paga quando a data passa.
+_Avoid_: Prestação
+
+### Peças
+
+**Peça**:
+Item do veículo cuja durabilidade se acompanha (óleo e filtro, pneus, pastilhas, bateria, correia). A lista é editável pelo usuário e pode ter vida útil esperada. Pneus são uma peça só, salvo se o usuário separar dianteiros e traseiros.
+_Avoid_: Componente, item
+
+**Troca**:
+Registro de que uma Peça foi trocada, com data e o km do odômetro em que ocorreu, digitado pelo usuário (inclusive de trocas anteriores ao app). Pode ter valor e observação, e gerar a Despesa correspondente.
+_Avoid_: Manutenção (é categoria de Despesa), serviço
+
+**Durabilidade**:
+Km e meses que uma Peça durou, entre uma Troca e a seguinte. A peça em uso mostra os km rodados desde a última Troca.
+_Avoid_: Vida útil (é o valor esperado, não o medido)
+
+**Vida útil esperada**:
+Km e/ou meses que o usuário espera de uma Peça. Serve de comparação com a Durabilidade e para agendar o próximo Vencimento.
+_Avoid_: Garantia
+
 ### Indicadores
 
 **Custo por km (combustível)**:
