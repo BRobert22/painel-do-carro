@@ -59,7 +59,7 @@ export function GraficoLinha({
   return (
     <div role="img" aria-label={descricao} className="grafico">
       <ResponsiveContainer width="100%" height={220}>
-        <LineChart data={dados} margin={{ top: 20, right: 40, bottom: 0, left: 0 }}>
+        <LineChart data={dados} margin={{ top: 20, right: formato === 'preco' ? 76 : 40, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="rotulo" tick={EIXO} tickLine={false} axisLine={false} interval="preserveStartEnd" />
           <YAxis
