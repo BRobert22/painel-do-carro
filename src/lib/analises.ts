@@ -65,7 +65,9 @@ export function montarAnalises(
   periodo: Periodo,
   hoje: string,
 ): Analises {
-  const { inicio, fim } = intervaloDoPeriodo(periodo, hoje)
+  const { inicio, fim: fimDoPeriodo } = intervaloDoPeriodo(periodo, hoje)
+  // Parcelas e despesas que ainda vão vencer não entram no custo nem no R$/km de hoje.
+  const fim = fimDoPeriodo > hoje ? hoje : fimDoPeriodo
   const ordenados = [...abastecimentos].sort(
     (a, b) => a.data.localeCompare(b.data) || a.odometro - b.odometro,
   )

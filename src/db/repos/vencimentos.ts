@@ -89,6 +89,15 @@ export async function criarVencimento(v: Omit<Vencimento, 'id' | 'pago'>): Promi
   return mapear(l)
 }
 
+/** Marca como pagos os vencimentos abertos com essa descrição, sem criar despesa nem próximo (a troca já cumpriu o prazo). */
+export async function concluirVencimentosAbertos(descricao: string): Promise<void> {
+  const veiculoId = await obterVeiculoId()
+  await db
+    .update(vencimento)
+    .set({ pago: true })
+    .where(and(eq(vencimento.veiculoId, veiculoId), eq(vencimento.descricao, descricao), eq(vencimento.pago, false)))
+}
+
 export async function excluirVencimento(id: number): Promise<void> {
   await db.delete(vencimento).where(eq(vencimento.id, id))
 }

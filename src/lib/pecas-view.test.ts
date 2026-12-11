@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PecaCadastro } from '../db/repos/pecas'
 import type { TrocaListada } from '../db/repos/trocas'
-import { montarPecas } from './pecas-view'
+import { montarPecas, trocaDaDespesa } from './pecas-view'
 
 const peca = (id: number, nome: string, o: Partial<PecaCadastro> = {}): PecaCadastro => ({
   id,
@@ -47,4 +47,12 @@ describe('montarPecas', () => {
     const r = montarPecas(pecas, trocas, '2026-12-11', 80_000)
     expect(r.map((x) => x.peca.nome)).toEqual(['B gasta', 'A nova', 'C sem meta', 'D sem meta'])
   })
+
+describe('trocaDaDespesa', () => {
+  it('devolve o id da troca ligada à despesa, ou null', () => {
+    const t = { ...troca(1, '2026-01-01', 50_000), despesaId: 9 }
+    expect(trocaDaDespesa([t, troca(1, '2026-02-01', 51_000)], 9)).toBe(t.id)
+    expect(trocaDaDespesa([t], 10)).toBeNull()
+  })
+})
 })

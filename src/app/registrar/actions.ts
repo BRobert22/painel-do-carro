@@ -14,7 +14,7 @@ import { atualizarDespesa, criarDespesa, listarDespesas } from '../../db/repos/d
 import { listarPecas } from '../../db/repos/pecas'
 import { atualizarTroca, criarTroca, excluirTroca, listarTrocas } from '../../db/repos/trocas'
 import { obterVeiculo } from '../../db/repos/veiculo'
-import { criarVencimento, listarVencimentosAbertos } from '../../db/repos/vencimentos'
+import { concluirVencimentosAbertos, criarVencimento, listarVencimentosAbertos } from '../../db/repos/vencimentos'
 import { somarMeses } from '../../domain/vencimentos'
 import { decidirAbastecimento, type EstadoForm } from '../../lib/abastecimento-form'
 import { montarResultado } from '../../lib/abastecimento-resultado'
@@ -158,6 +158,8 @@ export async function salvarTroca(_estado: EstadoTroca, dados: FormData): Promis
     const peca = pecas.find((p) => p.id === d.gravar!.pecaId)
     const { data, odometro, valor } = d.gravar
     await criarTroca(d.gravar, categoriaId)
+    // A troca cumpre o vencimento aberto da mesma peça; o próximo (se agendado) o substitui.
+    if (peca) await concluirVencimentosAbertos(`Troca: ${peca.nome}`)
     if (d.agendar && peca && (peca.vidaUtilKm !== null || peca.vidaUtilMeses !== null)) {
       await criarVencimento({
         descricao: `Troca: ${peca.nome}`,

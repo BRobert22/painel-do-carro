@@ -20,3 +20,8 @@ export function montarPecas(
     .map(({ p, trocas: ts }) => resumirPeca(p, ts, hoje, odometroAtual))
     .sort((a, b) => consumo(b) - consumo(a) || a.peca.nome.localeCompare(b.peca.nome, 'pt-BR'))
 }
+
+/** Troca que gerou a despesa, se houver (a despesa se edita pela troca, não pelo formulário de despesa). */
+export function trocaDaDespesa(trocas: TrocaListada[], despesaId: number): number | null {
+  return trocas.find((t) => t.despesaId === despesaId)?.id ?? null
+}

@@ -1,11 +1,12 @@
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { listarAbastecimentos } from '../../db/repos/abastecimentos'
 import { listarCategorias } from '../../db/repos/categorias'
 import { listarDespesas } from '../../db/repos/despesas'
 import { listarPecas } from '../../db/repos/pecas'
 import { listarTrocas } from '../../db/repos/trocas'
+import { trocaDaDespesa } from '../../lib/pecas-view'
 import { obterVeiculo } from '../../db/repos/veiculo'
 import { odometroAtual } from '../../domain/odometro'
 import { FormAbastecimento } from '../../components/FormAbastecimento'
@@ -97,6 +98,9 @@ export default async function PaginaRegistrar({
     const ativas = await listarCategorias()
     const editando = editarId ? despesas.find((d) => d.id === editarId) : undefined
     if (editarId && !editando) notFound()
+    // Despesa criada por uma troca se edita pela troca, para os dois não divergirem.
+    const trocaId = editando ? trocaDaDespesa(trocas, editando.id) : null
+    if (trocaId !== null) redirect(`/registrar?tipo=troca&editar=${trocaId}`)
     if (editando) titulo = 'Editar despesa'
     const opcoes = ativas.map((c) => ({ id: c.id, nome: c.nome }))
     if (editando && !opcoes.some((c) => c.id === editando.categoriaId)) {

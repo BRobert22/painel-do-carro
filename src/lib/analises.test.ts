@@ -77,4 +77,11 @@ describe('montarAnalises', () => {
     const r = montarAnalises([], [seguro], '12m', '2026-03-20')
     expect(r.custoPorCategoria).toEqual([{ rotulo: 'Seguro', valor: 720 }])
   })
+
+  it('no período "ano", parcelas que ainda vão vencer não entram no custo', () => {
+    const seguro: Despesa = { ...desp('2026-03-15', 1000), categoria: 'Seguro', parcelas: 10 }
+    const r = montarAnalises([], [seguro], 'ano', '2026-06-20')
+    expect(r.resumo.gastoDespesas).toBe(400)
+    expect(r.custoPorCategoria).toEqual([{ rotulo: 'Seguro', valor: 400 }])
+  })
 })
