@@ -41,6 +41,7 @@ export type RegistroHistorico =
       titulo: string
       categoria: string
       total: number
+      parcelas: number
     }
 
 export interface MesHistorico {
@@ -85,6 +86,7 @@ export function montarHistorico(
         titulo: d.descricao,
         categoria: d.categoria,
         total: d.valor,
+        parcelas: d.parcelas,
       })
     }
   }

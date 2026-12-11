@@ -60,6 +60,7 @@ describe('repositório de categorias', () => {
       descricao: 'algo',
       valor: 10,
       fornecedor: null,
+      parcelas: 1,
     })
     await desativarCategoria(c.id)
     expect((await listarCategorias()).some((x) => x.id === c.id)).toBe(false)

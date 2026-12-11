@@ -110,6 +110,9 @@ export default async function PaginaHistorico({
                                 {r.parcial ? 'Parcial' : `${formatarKmPorL(r.kmPorL!)} km/L`}
                               </span>
                             )}
+                            {r.tipo === 'despesa' && r.parcelas > 1 && (
+                              <span className="sub">em {r.parcelas}x</span>
+                            )}
                           </span>
                         </Link>
                       </li>
@@ -143,7 +146,12 @@ export default async function PaginaHistorico({
                     </td>
                     <td style={{ textAlign: 'left' }}>
                       {r.titulo}
-                      {r.tipo === 'despesa' && <span className="sub"> · {r.categoria}</span>}
+                      {r.tipo === 'despesa' && (
+                        <span className="sub">
+                          {' '}· {r.categoria}
+                          {r.parcelas > 1 && ` · em ${r.parcelas}x`}
+                        </span>
+                      )}
                     </td>
                     <td>{r.odometro === null ? '—' : r.odometro.toLocaleString('pt-BR')}</td>
                     <td>{r.tipo === 'abastecimento' ? formatarLitros(r.litros) : '—'}</td>

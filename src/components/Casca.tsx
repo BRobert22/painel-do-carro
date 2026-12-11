@@ -36,6 +36,10 @@ export function Casca({ children }: { children: ReactNode }) {
             {a.rotulo}
           </Link>
         ))}
+        <Link href="/pecas" className="menu" aria-current={atual('/pecas')}>
+          <Icone nome="pecas" tamanho={20} />
+          Peças
+        </Link>
         <div className="espaco" />
         <Link href="/ajustes" className="menu" aria-current={atual('/ajustes')}>
           <Icone nome="ajustes" tamanho={20} />

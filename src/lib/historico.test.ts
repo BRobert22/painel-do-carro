@@ -6,7 +6,7 @@ const ab = (id: number, data: string, odometro: number, litros: number, valorPag
   id, data, odometro, litros, valorPago, tipo: 'gasolina_comum', tanqueCheio, precoTabela: null,
 })
 const desp = (id: number, data: string, valor: number): Despesa => ({
-  id, data, odometro: null, categoria: 'Manutenção', descricao: `d${id}`, valor, fornecedor: null,
+  id, data, odometro: null, categoria: 'Manutenção', descricao: `d${id}`, valor, fornecedor: null, parcelas: 1,
 })
 
 describe('montarHistorico', () => {
@@ -40,5 +40,15 @@ describe('lerFiltro', () => {
     expect(lerFiltro('despesas')).toBe('despesas')
     expect(lerFiltro('x')).toBe('tudo')
     expect(lerFiltro(undefined)).toBe('tudo')
+  })
+
+  it('despesa parcelada: uma linha só com o total e parcelas; o mês lista o total lançado, como as linhas', () => {
+    const seguro: Despesa = { ...desp(5, '2026-10-12', 1000), parcelas: 3 }
+    const r = montarHistorico([], [seguro])
+    expect(r).toHaveLength(1)
+    const reg = r[0].registros[0]
+    expect(reg.tipo === 'despesa' && reg.parcelas).toBe(3)
+    expect(reg.total).toBe(1000)
+    expect(r[0].total).toBe(1000)
   })
 })

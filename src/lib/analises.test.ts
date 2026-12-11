@@ -6,7 +6,7 @@ const ab = (id: number, data: string, odometro: number, litros: number, valorPag
   id, data, odometro, litros, valorPago, tipo, tanqueCheio: true, precoTabela: null,
 })
 const desp = (data: string, valor: number): Despesa => ({
-  id: 1, data, odometro: null, categoria: 'x', descricao: 'd', valor, fornecedor: null,
+  id: 1, data, odometro: null, categoria: 'x', descricao: 'd', valor, fornecedor: null, parcelas: 1,
 })
 
 describe('montarAnalises', () => {
@@ -70,5 +70,18 @@ describe('montarAnalises', () => {
     expect(dez.abastecimentos).toBe(2)
     expect(dez.litros).toBe(60)
     expect(dez.kmRodados).toBe(900)
+  })
+
+  it('custoPorCategoria soma só as parcelas que vencem no período', () => {
+    const seguro: Despesa = { ...desp('2026-01-15', 2400), categoria: 'Seguro', parcelas: 10 }
+    const r = montarAnalises([], [seguro], '12m', '2026-03-20')
+    expect(r.custoPorCategoria).toEqual([{ rotulo: 'Seguro', valor: 720 }])
+  })
+
+  it('no período "ano", parcelas que ainda vão vencer não entram no custo', () => {
+    const seguro: Despesa = { ...desp('2026-03-15', 1000), categoria: 'Seguro', parcelas: 10 }
+    const r = montarAnalises([], [seguro], 'ano', '2026-06-20')
+    expect(r.resumo.gastoDespesas).toBe(400)
+    expect(r.custoPorCategoria).toEqual([{ rotulo: 'Seguro', valor: 400 }])
   })
 })

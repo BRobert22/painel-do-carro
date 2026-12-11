@@ -1,0 +1,1 @@
+ALTER TABLE "despesa" ADD COLUMN "parcelas" integer DEFAULT 1 NOT NULL;

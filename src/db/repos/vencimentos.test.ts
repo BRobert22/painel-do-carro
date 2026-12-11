@@ -4,6 +4,7 @@ import { aplicarMigracoes } from '../migrate'
 import { semear } from '../seed'
 import { listarDespesas } from './despesas'
 import {
+  concluirVencimentosAbertos,
   criarVencimento,
   excluirVencimento,
   listarVencimentosAbertos,
@@ -58,6 +59,7 @@ describe('repositório de vencimentos', () => {
       categoria: 'Manutenção',
       descricao: 'Troca de óleo',
       fornecedor: null,
+      parcelas: 1,
       data: '2026-12-08',
       odometro: 76_633,
     })
@@ -120,5 +122,15 @@ describe('repositório de vencimentos', () => {
     const v = await criarVencimento(oleo)
     await excluirVencimento(v.id)
     expect(await listarVencimentosAbertos()).toEqual([])
+  })
+
+  it('concluirVencimentosAbertos marca como pagos só os abertos com a descrição, sem criar despesa nem próximo', async () => {
+    const alvo = await criarVencimento({ ...oleo, descricao: 'Troca: Óleo e filtro' })
+    const outro = await criarVencimento({ ...oleo, descricao: 'Troca: Pneus' })
+    await concluirVencimentosAbertos('Troca: Óleo e filtro')
+    const abertos = await listarVencimentosAbertos()
+    expect(abertos.map((v) => v.id)).toEqual([outro.id])
+    expect(abertos.some((v) => v.id === alvo.id)).toBe(false)
+    expect(await listarDespesas()).toHaveLength(0)
   })
 })

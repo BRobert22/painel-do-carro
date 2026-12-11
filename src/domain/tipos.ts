@@ -21,4 +21,6 @@ export interface Despesa {
   descricao: string
   valor: number
   fornecedor: string | null
+  /** Número de parcelas; `valor` é o total e `data` a da primeira parcela. 1 = à vista. */
+  parcelas: number
 }

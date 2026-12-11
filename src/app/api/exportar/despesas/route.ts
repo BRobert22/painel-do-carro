@@ -11,8 +11,8 @@ export async function GET(req: Request) {
   // repositório devolve novo -> antigo
   const itens = (await listarDespesas()).filter((d) => d.data >= inicio && d.data <= fim).reverse()
   const csv = gerarCsv(
-    ['Data', 'Categoria', 'Descrição', 'Valor (R$)', 'Odômetro (km)', 'Fornecedor'],
-    itens.map((d) => [formatarData(d.data), d.categoria, d.descricao, d.valor, d.odometro, d.fornecedor]),
+    ['Data', 'Categoria', 'Descrição', 'Valor (R$)', 'Parcelas', 'Odômetro (km)', 'Fornecedor'],
+    itens.map((d) => [formatarData(d.data), d.categoria, d.descricao, d.valor, d.parcelas, d.odometro, d.fornecedor]),
   )
   return new Response(csv, {
     headers: {

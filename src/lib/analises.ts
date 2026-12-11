@@ -6,6 +6,7 @@ import {
   resumoPeriodo,
   type ResumoPeriodo,
 } from '../domain/indicadores'
+import { expandirParcelas } from '../domain/parcelas'
 import type { Abastecimento, Despesa } from '../domain/tipos'
 import { intervaloDoPeriodo, type Periodo } from './periodo'
 
@@ -64,7 +65,9 @@ export function montarAnalises(
   periodo: Periodo,
   hoje: string,
 ): Analises {
-  const { inicio, fim } = intervaloDoPeriodo(periodo, hoje)
+  const { inicio, fim: fimDoPeriodo } = intervaloDoPeriodo(periodo, hoje)
+  // Parcelas e despesas que ainda vão vencer não entram no custo nem no R$/km de hoje.
+  const fim = fimDoPeriodo > hoje ? hoje : fimDoPeriodo
   const ordenados = [...abastecimentos].sort(
     (a, b) => a.data.localeCompare(b.data) || a.odometro - b.odometro,
   )
@@ -128,7 +131,7 @@ export function montarAnalises(
   const resumo = resumoPeriodo(abastecimentos, despesas, inicio, fim)
   const categorias = new Map<string, number>()
   if (resumo.gastoCombustivel > 0) categorias.set('Combustível', resumo.gastoCombustivel)
-  for (const d of despesas) {
+  for (const d of expandirParcelas(despesas)) {
     if (d.data < inicio || d.data > fim) continue
     categorias.set(d.categoria, (categorias.get(d.categoria) ?? 0) + d.valor)
   }

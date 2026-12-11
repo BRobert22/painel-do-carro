@@ -9,6 +9,12 @@ import {
   reativarCategoria,
   renomearCategoria,
 } from '../../db/repos/categorias'
+import {
+  atualizarPeca,
+  criarPeca,
+  desativarPeca,
+  reativarPeca,
+} from '../../db/repos/pecas'
 import { atualizarVeiculo } from '../../db/repos/veiculo'
 import {
   decidirCategoria,
@@ -17,9 +23,10 @@ import {
   type EstadoVeiculo,
 } from '../../lib/configuracoes-form'
 import { hojeSaoPaulo } from '../../lib/formato'
+import { decidirPeca, type EstadoPeca } from '../../lib/peca-form'
 
 function revalidarTudo(): void {
-  for (const p of ['/ajustes', '/historico', '/', '/analises', '/registrar']) revalidatePath(p)
+  for (const p of ['/ajustes', '/historico', '/', '/analises', '/registrar', '/pecas']) revalidatePath(p)
 }
 
 export async function salvarVeiculo(_e: EstadoVeiculo, dados: FormData): Promise<EstadoVeiculo> {
@@ -61,4 +68,30 @@ export async function iniciarVeiculo(e: EstadoVeiculo, dados: FormData): Promise
   const estado = await salvarVeiculo(e, dados)
   if (!estado.ok) return estado
   redirect('/registrar')
+}
+
+/** Cria (sem id) ou atualiza (com id) uma peça. */
+export async function salvarPeca(_e: EstadoPeca, dados: FormData): Promise<EstadoPeca> {
+  const d = decidirPeca(dados)
+  if (!d.gravar) return d.estado
+  const { id, ...n } = d.gravar
+  try {
+    if (id !== null) await atualizarPeca(id, n)
+    else await criarPeca(n)
+  } catch (e) {
+    if (ehNomeDuplicado(e)) return { erros: ['Já existe uma peça com esse nome.'], valores: d.estado.valores }
+    throw e
+  }
+  revalidarTudo()
+  return d.estado
+}
+
+export async function desativarPecaAction(id: number): Promise<void> {
+  await desativarPeca(id)
+  revalidarTudo()
+}
+
+export async function reativarPecaAction(id: number): Promise<void> {
+  await reativarPeca(id)
+  revalidarTudo()
 }

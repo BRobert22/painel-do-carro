@@ -1,24 +1,32 @@
 import { listarAbastecimentos } from '../../db/repos/abastecimentos'
 import { listarCategorias } from '../../db/repos/categorias'
 import { listarDespesas } from '../../db/repos/despesas'
+import { listarPecas } from '../../db/repos/pecas'
 import { obterVeiculo } from '../../db/repos/veiculo'
 import { listarVencimentosAbertos } from '../../db/repos/vencimentos'
 import { Aparencia } from '../../components/Aparencia'
 import { Exportar } from '../../components/Exportar'
 import { FormCategoria } from '../../components/FormCategoria'
+import { FormPeca } from '../../components/FormPeca'
 import { FormVeiculo } from '../../components/FormVeiculo'
 import { hojeSaoPaulo } from '../../lib/formato'
 import { intervaloDoPeriodo, type Periodo } from '../../lib/periodo'
-import { desativarCategoriaAction, reativarCategoriaAction } from './actions'
+import {
+  desativarCategoriaAction,
+  desativarPecaAction,
+  reativarCategoriaAction,
+  reativarPecaAction,
+} from './actions'
 
 export const dynamic = 'force-dynamic'
 
 const PERIODOS: Periodo[] = ['12m', 'ano', 'tudo']
 
 export default async function PaginaAjustes() {
-  const [v, categorias, abastecimentos, despesas, vencimentos] = await Promise.all([
+  const [v, categorias, pecas, abastecimentos, despesas, vencimentos] = await Promise.all([
     obterVeiculo(),
     listarCategorias(true),
+    listarPecas(true),
     listarAbastecimentos(),
     listarDespesas(),
     listarVencimentosAbertos(),
@@ -89,6 +97,34 @@ export default async function PaginaAjustes() {
                       <>
                         <span className="status" data-situacao="proximo">Inativa</span>
                         <form action={reativarCategoriaAction.bind(null, c.id)}>
+                          <button type="submit" className="btn q sm">Reativar</button>
+                        </form>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section className="secao" aria-labelledby="pecas">
+            <h2 id="pecas">Peças</h2>
+            <div className="cartao formulario">
+              <FormPeca />
+              <ul>
+                {pecas.map((p) => (
+                  <li key={p.id} className="li" data-peca data-ativa={p.ativa} style={{ alignItems: 'flex-start' }}>
+                    <div className="cresce">
+                      <FormPeca peca={p} />
+                    </div>
+                    {p.ativa ? (
+                      <form action={desativarPecaAction.bind(null, p.id)}>
+                        <button type="submit" className="btn q sm">Desativar</button>
+                      </form>
+                    ) : (
+                      <>
+                        <span className="status" data-situacao="proximo">Inativa</span>
+                        <form action={reativarPecaAction.bind(null, p.id)}>
                           <button type="submit" className="btn q sm">Reativar</button>
                         </form>
                       </>

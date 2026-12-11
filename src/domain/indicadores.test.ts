@@ -24,6 +24,7 @@ const despesa300: Despesa = {
   descricao: 'revisão',
   valor: 300,
   fornecedor: null,
+  parcelas: 1,
 }
 
 describe('resumoPeriodo', () => {
@@ -113,4 +114,22 @@ describe('agregações de consumo', () => {
     expect(r.some((m) => m.mes === '2023-01')).toBe(false)
     expect(r).toHaveLength(consumoPorMes(intervalos).length)
   })
+
+describe('resumoPeriodo com despesa parcelada', () => {
+  const seguro: Despesa = { ...despesa300, id: 9, data: '2026-01-15', valor: 2400, parcelas: 10, categoria: 'Seguro' }
+  const abs = [
+    ab({ data: '2026-01-02', odometro: 1000 }),
+    ab({ data: '2026-02-02', odometro: 1500 }),
+  ]
+  it('fevereiro conta só a parcela de fevereiro', () => {
+    expect(resumoPeriodo(abs, [seguro], '2026-02-01', '2026-02-28').gastoDespesas).toBe(240)
+  })
+  it('o ano todo conta o total das parcelas vencidas no período', () => {
+    expect(resumoPeriodo(abs, [seguro], '2026-01-01', '2026-10-31').gastoDespesas).toBe(2400)
+    expect(resumoPeriodo(abs, [seguro], '2026-01-01', '2026-03-31').gastoDespesas).toBe(720)
+  })
+  it('despesa à vista continua igual', () => {
+    expect(resumoPeriodo(abs, [despesa300], '2024-09-01', '2024-09-30').gastoDespesas).toBe(300)
+  })
+})
 })

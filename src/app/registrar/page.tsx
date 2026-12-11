@@ -1,13 +1,17 @@
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { listarAbastecimentos } from '../../db/repos/abastecimentos'
 import { listarCategorias } from '../../db/repos/categorias'
 import { listarDespesas } from '../../db/repos/despesas'
+import { listarPecas } from '../../db/repos/pecas'
+import { listarTrocas } from '../../db/repos/trocas'
+import { trocaDaDespesa } from '../../lib/pecas-view'
 import { obterVeiculo } from '../../db/repos/veiculo'
 import { odometroAtual } from '../../domain/odometro'
 import { FormAbastecimento } from '../../components/FormAbastecimento'
 import { FormDespesa } from '../../components/FormDespesa'
+import { FormTroca } from '../../components/FormTroca'
 import { FormVencimento } from '../../components/FormVencimento'
 import { BotaoExcluir } from '../../components/BotaoExcluir'
 import { Icone } from '../../components/Icone'
@@ -15,17 +19,18 @@ import { baseDoTanque } from '../../lib/abastecimento-resultado'
 import { hojeSaoPaulo } from '../../lib/formato'
 import { removerDespesa } from '../historico/actions'
 import { COOKIE_TIPO } from '../../lib/tipo-registro'
-import { removerAbastecimento } from './actions'
+import { removerAbastecimento, removerTroca } from './actions'
 
 export const dynamic = 'force-dynamic'
 
-type Tipo = 'abastecimento' | 'despesa' | 'vencimento'
+type Tipo = 'abastecimento' | 'despesa' | 'vencimento' | 'troca'
 const TIPOS: { valor: Tipo; rotulo: string }[] = [
   { valor: 'abastecimento', rotulo: 'Abastecimento' },
   { valor: 'despesa', rotulo: 'Despesa' },
+  { valor: 'troca', rotulo: 'Troca' },
   { valor: 'vencimento', rotulo: 'Vencimento' },
 ]
-const ehTipo = (v: unknown): v is Tipo => v === 'abastecimento' || v === 'despesa' || v === 'vencimento'
+const ehTipo = (v: unknown): v is Tipo => v === 'abastecimento' || v === 'despesa' || v === 'vencimento' || v === 'troca'
 
 export default async function PaginaRegistrar({
   searchParams,
@@ -39,12 +44,13 @@ export default async function PaginaRegistrar({
   const tipo: Tipo = ehTipo(tipoUrl) ? tipoUrl : ehTipo(lembrado) && !editarId ? lembrado : 'abastecimento'
   const hoje = hojeSaoPaulo()
 
-  const [abastecimentos, despesas, veiculo] = await Promise.all([
+  const [abastecimentos, despesas, veiculo, trocas] = await Promise.all([
     listarAbastecimentos(),
     listarDespesas(),
     obterVeiculo(),
+    listarTrocas(),
   ])
-  const odometro = odometroAtual(abastecimentos, despesas, veiculo.odometroInicial)
+  const odometro = odometroAtual(abastecimentos, despesas, veiculo.odometroInicial, trocas)
   const ordenados = [...abastecimentos].sort(
     (a, b) => a.data.localeCompare(b.data) || a.odometro - b.odometro,
   )
@@ -92,6 +98,9 @@ export default async function PaginaRegistrar({
     const ativas = await listarCategorias()
     const editando = editarId ? despesas.find((d) => d.id === editarId) : undefined
     if (editarId && !editando) notFound()
+    // Despesa criada por uma troca se edita pela troca, para os dois não divergirem.
+    const trocaId = editando ? trocaDaDespesa(trocas, editando.id) : null
+    if (trocaId !== null) redirect(`/registrar?tipo=troca&editar=${trocaId}`)
     if (editando) titulo = 'Editar despesa'
     const opcoes = ativas.map((c) => ({ id: c.id, nome: c.nome }))
     if (editando && !opcoes.some((c) => c.id === editando.categoriaId)) {
@@ -114,14 +123,56 @@ export default async function PaginaRegistrar({
                   valor: String(editando.valor).replace('.', ','),
                   odometro: editando.odometro === null ? '' : String(editando.odometro),
                   fornecedor: editando.fornecedor ?? '',
+                  parcelas: editando.parcelas > 1 ? String(editando.parcelas) : '',
                 }
-              : { id: '', data: hoje, categoriaId: String(despesas[0]?.categoriaId ?? ''), descricao: '', valor: '', odometro: '', fornecedor: '' }
+              : { id: '', data: hoje, categoriaId: String(despesas[0]?.categoriaId ?? ''), descricao: '', valor: '', odometro: '', fornecedor: '', parcelas: '' }
           }
         />
         {editando && (
           <BotaoExcluir
             acao={removerDespesa.bind(null, editando.id)}
             descricao={`a despesa "${editando.descricao}"`}
+          />
+        )}
+      </>
+    )
+  } else if (tipo === 'troca') {
+    const ativas = await listarPecas()
+    const editando = editarId ? trocas.find((t) => t.id === editarId) : undefined
+    if (editarId && !editando) notFound()
+    if (editando) titulo = 'Editar troca'
+    const rotuloVida = (km: number | null, meses: number | null) =>
+      [km !== null ? `${km.toLocaleString('pt-BR')} km` : null, meses !== null ? `${meses} meses` : null]
+        .filter(Boolean)
+        .join(' ou ') || null
+    const opcoes = ativas.map((p) => ({ id: p.id, nome: p.nome, vidaUtil: rotuloVida(p.vidaUtilKm, p.vidaUtilMeses) }))
+    if (editando && !opcoes.some((p) => p.id === editando.pecaId)) {
+      opcoes.push({ id: editando.pecaId, nome: editando.peca, vidaUtil: null })
+    }
+    corpo = (
+      <>
+        <FormTroca
+          key={editando?.id ?? 'novo'}
+          pecas={opcoes}
+          ultimoOdometro={odometro}
+          editando={Boolean(editando)}
+          valores={
+            editando
+              ? {
+                  id: String(editando.id),
+                  pecaId: String(editando.pecaId),
+                  data: editando.data,
+                  odometro: String(editando.odometro),
+                  valor: editando.valor === null ? '' : String(editando.valor).replace('.', ','),
+                  observacao: editando.observacao ?? '',
+                }
+              : { id: '', pecaId: '', data: hoje, odometro: '', valor: '', observacao: '' }
+          }
+        />
+        {editando && (
+          <BotaoExcluir
+            acao={removerTroca.bind(null, editando.id)}
+            descricao={`a troca de ${editando.peca} de ${editando.data.split('-').reverse().join('/')}`}
           />
         )}
       </>
