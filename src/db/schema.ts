@@ -63,6 +63,7 @@ export const despesa = pgTable('despesa', {
   descricao: text('descricao').notNull(),
   valor: numeric('valor', { precision: 10, scale: 2 }).notNull(),
   fornecedor: text('fornecedor'),
+  parcelas: integer('parcelas').notNull().default(1),
 })
 
 export const vencimento = pgTable('vencimento', {

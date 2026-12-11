@@ -16,6 +16,7 @@ function base(): NovaDespesa {
     descricao: 'Troca de óleo',
     valor: 289.9,
     fornecedor: null,
+    parcelas: 1,
   }
 }
 
@@ -68,5 +69,15 @@ describe('repositório de despesas', () => {
     await excluirDespesa(a.id)
     lista = await listarDespesas()
     expect(lista.map((d) => d.id)).toEqual([b.id])
+  })
+
+  it('guarda e devolve o número de parcelas (padrão 1)', async () => {
+    const parcelada = await criarDespesa({ ...base(), valor: 2400, parcelas: 10 })
+    expect(parcelada.parcelas).toBe(10)
+    expect(parcelada.valor).toBe(2400)
+    const avista = await criarDespesa(base())
+    expect(avista.parcelas).toBe(1)
+    await atualizarDespesa(avista.id, { ...base(), parcelas: 3 })
+    expect((await listarDespesas()).find((d) => d.id === avista.id)!.parcelas).toBe(3)
   })
 })

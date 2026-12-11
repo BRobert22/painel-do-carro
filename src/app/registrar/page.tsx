@@ -114,8 +114,9 @@ export default async function PaginaRegistrar({
                   valor: String(editando.valor).replace('.', ','),
                   odometro: editando.odometro === null ? '' : String(editando.odometro),
                   fornecedor: editando.fornecedor ?? '',
+                  parcelas: String(editando.parcelas),
                 }
-              : { id: '', data: hoje, categoriaId: String(despesas[0]?.categoriaId ?? ''), descricao: '', valor: '', odometro: '', fornecedor: '' }
+              : { id: '', data: hoje, categoriaId: String(despesas[0]?.categoriaId ?? ''), descricao: '', valor: '', odometro: '', fornecedor: '', parcelas: '1' }
           }
         />
         {editando && (

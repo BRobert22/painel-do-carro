@@ -58,6 +58,7 @@ describe('repositório de vencimentos', () => {
       categoria: 'Manutenção',
       descricao: 'Troca de óleo',
       fornecedor: null,
+      parcelas: 1,
       data: '2026-12-08',
       odometro: 76_633,
     })

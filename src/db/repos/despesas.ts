@@ -12,6 +12,7 @@ export interface NovaDespesa {
   descricao: string
   valor: number
   fornecedor: string | null
+  parcelas: number
 }
 
 /** Despesa com o id da categoria, para a tela de edição. */
@@ -25,6 +26,7 @@ function valores(n: NovaDespesa) {
     descricao: n.descricao,
     valor: String(n.valor),
     fornecedor: n.fornecedor,
+    parcelas: n.parcelas,
   }
 }
 
@@ -37,6 +39,7 @@ const colunas = {
   descricao: despesa.descricao,
   valor: despesa.valor,
   fornecedor: despesa.fornecedor,
+  parcelas: despesa.parcelas,
 }
 
 type Linha = {
@@ -48,6 +51,7 @@ type Linha = {
   descricao: string
   valor: string
   fornecedor: string | null
+  parcelas: number
 }
 
 function mapear(l: Linha): DespesaListada {

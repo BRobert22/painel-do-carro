@@ -24,6 +24,7 @@ const despesa300: Despesa = {
   descricao: 'revisão',
   valor: 300,
   fornecedor: null,
+  parcelas: 1,
 }
 
 describe('resumoPeriodo', () => {

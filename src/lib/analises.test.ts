@@ -6,7 +6,7 @@ const ab = (id: number, data: string, odometro: number, litros: number, valorPag
   id, data, odometro, litros, valorPago, tipo, tanqueCheio: true, precoTabela: null,
 })
 const desp = (data: string, valor: number): Despesa => ({
-  id: 1, data, odometro: null, categoria: 'x', descricao: 'd', valor, fornecedor: null,
+  id: 1, data, odometro: null, categoria: 'x', descricao: 'd', valor, fornecedor: null, parcelas: 1,
 })
 
 describe('montarAnalises', () => {

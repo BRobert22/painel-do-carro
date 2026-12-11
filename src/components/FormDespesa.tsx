@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { salvarDespesa } from '../app/registrar/actions'
 import type { EstadoDespesa, ValoresDespesa } from '../lib/despesa-form'
+import { formatarMoeda } from '../lib/formato'
 import { regraProxima } from '../lib/proxima'
 import { Campo, Erros } from './campos'
 
@@ -32,10 +33,15 @@ export function FormDespesa({
   const [odometro, setOdometro] = useState(
     v.odometro || (editando || ultimoOdometro === null ? '' : String(ultimoOdometro)),
   )
+  const [parcelas, setParcelas] = useState(v.parcelas || '1')
   const [agendar, setAgendar] = useState(true)
 
   const categoria = categorias.find((c) => String(c.id) === categoriaId)
   const regra = !editando && categoria ? regraProxima(categoria.nome) : null
+  const numeroParcelas = Number(parcelas) || 1
+  const totalNumero = Number(valor.replace(',', '.'))
+  const porParcela =
+    numeroParcelas > 1 && totalNumero > 0 ? formatarMoeda(totalNumero / numeroParcelas) : null
   const pronto = categoriaId !== '' && Number(valor.replace(',', '.')) > 0 && descricao.trim() !== ''
 
   return (
@@ -60,7 +66,7 @@ export function FormDespesa({
           </div>
         </div>
 
-        <Campo rotulo="Valor">
+        <Campo rotulo={numeroParcelas > 1 ? 'Valor total' : 'Valor'}>
           <span className="entrada grande">
             <span className="u">R$</span>
             <input
@@ -73,6 +79,23 @@ export function FormDespesa({
               autoFocus
               required
             />
+          </span>
+        </Campo>
+
+        <Campo
+          rotulo="Parcelas"
+          ajuda={porParcela ? `${numeroParcelas}x de ${porParcela}, uma por mês a partir da data` : '1 = à vista'}
+        >
+          <span className="entrada">
+            <input
+              name="parcelas"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="1"
+              value={parcelas}
+              onChange={(e) => setParcelas(e.target.value.replace(/\D/g, ''))}
+            />
+            <span className="u">x</span>
           </span>
         </Campo>
 
