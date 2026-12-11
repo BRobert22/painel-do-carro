@@ -6,13 +6,31 @@ App pessoal (PWA) para controlar os gastos do carro: abastecimentos com análise
 
 - **Abastecimentos:** data, odômetro, litros, tipo de combustível (gasolina comum, aditivada ou etanol), valor pago, preço de tabela e tanque cheio/parcial. Validação de odômetro, litros e valor, com avisos que pedem confirmação (litros acima da capacidade do tanque, data futura, preço fora do padrão).
 - **Consumo (km/L):** calculado sempre sob demanda, só entre dois tanques cheios consecutivos, somando os litros dos parciais. Cada intervalo é classificado como *puro* (um só combustível) ou *misto*. Nada derivado é gravado no banco ([ADR 0002](docs/adr/0002-consumo-sempre-calculado.md)).
-- **Despesas:** lançamentos por categoria editável, com fornecedor e odômetro opcionais.
+- **Despesas:** lançamentos por categoria editável, com fornecedor e odômetro opcionais. Podem ser **parceladas** (seguro, manutenção grande): cada parcela entra nos indicadores no mês em que vence.
+- **Manutenção e peças:** em *Registrar → Manutenção* a troca de uma peça é buscada num catálogo de peças comuns (agrupadas por sistema, com vida útil típica como sugestão) ou criada digitando o nome. A troca guarda data, km (digitado ou estimado pela data), valor, parcelas, código da peça e observação, e gera a despesa de Manutenção correspondente.
+- **Tela Peças:** faixa **Atenção** no topo (peças com 80% ou mais da vida útil e vencimentos atrasados ou próximos), peças em linhas compactas por grupo, histórico de trocas recolhido, selo *recorrente* com a duração média e peças sem registro agrupadas.
 - **Vencimentos:** por data e/ou km, únicos ou recorrentes. Ao marcar como pago, cria a despesa e gera o próximo vencimento numa única transação.
 - **Análises:** custo por km (combustível), custo total de uso, consumo por mês e por tipo, preço médio por litro e tabela mensal, por período (12 meses, ano ou tudo).
 - **Exportação:** CSV de abastecimentos e de despesas, pronto para o Excel em português.
 - **Importação:** script avulso que carrega a planilha antiga, conferindo contagem e somas.
 
 Tudo em português do Brasil: R$ com vírgula, datas dd/mm/aaaa, horário de Brasília.
+
+## Telas
+
+Fotos tiradas com os [dados de demonstração](#dados-de-demonstração) (tema escuro, celular).
+
+| Início | Peças | Vencimentos |
+| --- | --- | --- |
+| ![Início](docs/screenshots/inicio.png) | ![Peças](docs/screenshots/pecas.png) | ![Vencimentos](docs/screenshots/vencimentos.png) |
+
+| Histórico | Análises | Registrar |
+| --- | --- | --- |
+| ![Histórico](docs/screenshots/historico.png) | ![Análises](docs/screenshots/analises.png) | ![Registrar](docs/screenshots/registrar.png) |
+
+| Ajustes |
+| --- |
+| ![Ajustes](docs/screenshots/ajustes.png) |
 
 ## Stack
 
@@ -41,6 +59,20 @@ Testes (os de banco usam só o banco `*_test`; o guarda recusa qualquer outro):
 npx tsc --noEmit
 npx vitest run
 ```
+
+## Dados de demonstração
+
+Para ver o app cheio sem tocar nos seus dados, crie um banco à parte cujo nome termine em `_demo` e rode o script. Ele **recusa** qualquer outro banco, apaga o conteúdo do banco `_demo` e recria um Honda Fit fictício com abastecimentos, despesas (inclusive parceladas), peças, trocas e vencimentos:
+
+```bash
+docker compose exec db psql -U postgres -c "CREATE DATABASE gasolina_demo"
+export DATABASE_URL=postgres://postgres:postgres@localhost:5433/gasolina_demo   # ajuste a porta
+npm run db:migrate
+npm run db:demo
+npm run dev
+```
+
+Os prints de `docs/screenshots` foram gerados assim (viewport de celular de 390 px, escala 2x, altura limitada a uma tela e meia). Refaça-os quando a interface mudar.
 
 ## Decisões de projeto
 
