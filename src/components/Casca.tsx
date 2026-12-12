@@ -8,6 +8,7 @@ import { Icone, type NomeIcone } from './Icone'
 const AREAS: { href: string; rotulo: string; icone: NomeIcone }[] = [
   { href: '/', rotulo: 'Início', icone: 'inicio' },
   { href: '/historico', rotulo: 'Histórico', icone: 'historico' },
+  { href: '/pecas', rotulo: 'Peças', icone: 'pecas' },
   { href: '/vencimentos', rotulo: 'Vencimentos', icone: 'vencimentos' },
   { href: '/analises', rotulo: 'Análises', icone: 'analises' },
 ]
@@ -36,10 +37,6 @@ export function Casca({ children }: { children: ReactNode }) {
             {a.rotulo}
           </Link>
         ))}
-        <Link href="/pecas" className="menu" aria-current={atual('/pecas')}>
-          <Icone nome="pecas" tamanho={20} />
-          Peças
-        </Link>
         <div className="espaco" />
         <Link href="/ajustes" className="menu" aria-current={atual('/ajustes')}>
           <Icone nome="ajustes" tamanho={20} />

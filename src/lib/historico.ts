@@ -1,16 +1,18 @@
+import { normalizarNome } from '../domain/catalogo-pecas'
 import { calcularIntervalos } from '../domain/consumo'
 import type { Abastecimento, Despesa, TipoCombustivel } from '../domain/tipos'
 
-export type FiltroHistorico = 'tudo' | 'abastecimentos' | 'despesas'
+export type FiltroHistorico = 'tudo' | 'abastecimentos' | 'despesas' | 'manutencao'
 
 export const FILTROS: { valor: FiltroHistorico; rotulo: string }[] = [
   { valor: 'tudo', rotulo: 'Tudo' },
   { valor: 'abastecimentos', rotulo: 'Abastecimentos' },
   { valor: 'despesas', rotulo: 'Despesas' },
+  { valor: 'manutencao', rotulo: 'Manutenção' },
 ]
 
 export function lerFiltro(valor: string | string[] | undefined): FiltroHistorico {
-  return valor === 'abastecimentos' || valor === 'despesas' ? valor : 'tudo'
+  return valor === 'abastecimentos' || valor === 'despesas' || valor === 'manutencao' ? valor : 'tudo'
 }
 
 export const ROTULO_COMBUSTIVEL: Record<TipoCombustivel, string> = {
@@ -42,7 +44,29 @@ export type RegistroHistorico =
       categoria: string
       total: number
       parcelas: number
+      /** Categoria Manutenção ou despesa gerada por uma troca de peça. */
+      manutencao: boolean
+      /** Peça trocada, quando a despesa nasceu de uma troca. */
+      peca: string | null
     }
+  | {
+      /** Troca de peça sem valor (não gerou despesa). */
+      tipo: 'troca'
+      id: number
+      data: string
+      odometro: number
+      titulo: string
+      total: 0
+    }
+
+/** O que o histórico precisa de uma troca de peça. */
+export interface TrocaHistorico {
+  id: number
+  data: string
+  odometro: number
+  peca: string
+  despesaId: number | null
+}
 
 export interface MesHistorico {
   /** 'YYYY-MM' */
@@ -56,11 +80,13 @@ export function montarHistorico(
   abastecimentos: Abastecimento[],
   despesas: Despesa[],
   filtro: FiltroHistorico = 'tudo',
+  trocas: TrocaHistorico[] = [],
 ): MesHistorico[] {
+  const pecaDaDespesa = new Map(trocas.filter((t) => t.despesaId !== null).map((t) => [t.despesaId as number, t.peca]))
   const kmPorL = new Map(calcularIntervalos(abastecimentos).map((i) => [i.fim.id, i.kmPorL]))
   const registros: RegistroHistorico[] = []
 
-  if (filtro !== 'despesas') {
+  if (filtro === 'tudo' || filtro === 'abastecimentos') {
     for (const a of abastecimentos) {
       registros.push({
         tipo: 'abastecimento',
@@ -78,6 +104,9 @@ export function montarHistorico(
   }
   if (filtro !== 'abastecimentos') {
     for (const d of despesas) {
+      const peca = pecaDaDespesa.get(d.id) ?? null
+      const manutencao = peca !== null || normalizarNome(d.categoria) === 'manutencao'
+      if (filtro === 'manutencao' && !manutencao) continue
       registros.push({
         tipo: 'despesa',
         id: d.id,
@@ -87,7 +116,15 @@ export function montarHistorico(
         categoria: d.categoria,
         total: d.valor,
         parcelas: d.parcelas,
+        manutencao,
+        peca,
       })
+    }
+  }
+  if (filtro === 'tudo' || filtro === 'manutencao') {
+    for (const t of trocas) {
+      if (t.despesaId !== null) continue
+      registros.push({ tipo: 'troca', id: t.id, data: t.data, odometro: t.odometro, titulo: `Troca: ${t.peca}`, total: 0 })
     }
   }
 

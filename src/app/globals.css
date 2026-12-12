@@ -48,9 +48,9 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- Navegação ---------- */
 .abas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; height: var(--tabbar-height); display: flex; align-items: center; padding: 0 var(--space-1); background: var(--surface); border-top: 1px solid var(--line); }
 .app[data-rota='registrar'] .abas { display: none; }
-.aba { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.aba { flex: 1; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; line-height: 16px; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink-muted); }
 .aba[aria-current='page'] { color: var(--accent); font-weight: 600; }
-.aba.registrar { color: var(--accent); font-weight: 600; }
+.aba.registrar { color: var(--accent); font-weight: 600; flex: 0 0 64px; }
 .fab { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; }
 .lateral { display: none; }
 
@@ -172,7 +172,8 @@ a.linha-tabela { color: inherit; }
 .categoria-barra .barra { grid-column: 1 / -1; height: 8px; }
 
 /* ---------- Vencimentos ---------- */
-.acoes-cartao { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.acoes-cartao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.acoes-cartao form { margin: 0; }
 .acoes-cartao .concluir { flex: 1; min-width: 0; }
 .concluir summary { list-style: none; cursor: pointer; width: fit-content; }
 .concluir summary::-webkit-details-marker { display: none; }
@@ -181,8 +182,9 @@ a.linha-tabela { color: inherit; }
 
 /* ---------- Peças ---------- */
 .faixa-atencao { margin-bottom: var(--space-4); }
+.grade > .faixa-atencao { margin-bottom: 0; }
 .etiqueta { display: inline-block; margin-left: var(--space-2); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--bg-sunken); color: var(--ink-muted); font-size: 12px; line-height: 18px; font-weight: 400; vertical-align: middle; }
-.selo-recorrente { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 18px; font-weight: 600; }
+.selo-recorrente { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; }
 .linha-peca { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 0 var(--space-4); margin-bottom: var(--space-2); scroll-margin-top: var(--space-4); }
 .linha-peca summary { list-style: none; cursor: pointer; padding: var(--space-3) 0; min-height: var(--touch-min); display: block; }
 .linha-peca summary::-webkit-details-marker { display: none; }

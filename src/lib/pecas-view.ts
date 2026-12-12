@@ -98,7 +98,7 @@ export function itensAtencao(
   const deVencimentos = vencimentos.flatMap((v): ItemAtencao[] => {
     const d = detalharVencimento(v, hoje, odometro ?? 0)
     if (d.situacao === 'ok') return []
-    return [{ origem: 'vencimento', id: v.id, nome: v.descricao, situacao: d.situacao, texto: d.falta, progresso: d.progresso }]
+    return [{ origem: 'vencimento', id: v.id, nome: v.descricao, situacao: d.situacao, texto: d.falta, progresso: d.progresso ?? (d.situacao === 'vencido' ? 1 : null) }]
   })
   const dePecas = resumos.flatMap((r) => itemDaPeca(r) ?? [])
   const peso = { vencido: 0, proximo: 1 } as const

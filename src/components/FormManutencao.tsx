@@ -77,8 +77,9 @@ export function FormManutencao({
         : `1ª de ${formatarMoeda(primeira.valor)} e ${numeroParcelas - 1}x de ${formatarMoeda(segunda.valor)}`
   }
 
+  // Km em branco é válido quando dá para estimar pela data (o servidor faz a mesma conta).
   const pronto = comPeca
-    ? data !== '' && odometro !== ''
+    ? data !== '' && (odometro !== '' || estimativa !== null)
     : data !== '' && descricao.trim() !== '' && totalNumero > 0
 
   return (
@@ -123,8 +124,10 @@ export function FormManutencao({
                 Entre os abastecimentos de {formatarData(estimativa.entre.de)} e {formatarData(estimativa.entre.ate)}.
                 Pode editar.
               </>
+            ) : odometro === '' && estimativa !== null ? (
+              `Em branco, o km será estimado pela data (≈ ${estimativa.odometro.toLocaleString('pt-BR')} km), entre os abastecimentos de ${formatarData(estimativa.entre.de)} e ${formatarData(estimativa.entre.ate)}.`
             ) : ultimoOdometro !== null ? (
-              `Hoje: ${ultimoOdometro.toLocaleString('pt-BR')} km. Para uma troca antiga, deixe em branco para estimar pela data ou digite o km da época.`
+              `Hoje: ${ultimoOdometro.toLocaleString('pt-BR')} km. Para uma troca antiga, escolha a data para estimar o km ou digite o km da época.`
             ) : undefined
           }
         >

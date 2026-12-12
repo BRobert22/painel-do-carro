@@ -22,7 +22,7 @@ export function FormPagamento({
   const chave = estado.valores ? JSON.stringify(estado.valores) : 'form'
   return (
     <details open={estado.erros.length > 0} className="concluir">
-      <summary className="btn q">Concluir</summary>
+      <summary className="btn q sm">Concluir</summary>
       <form action={acao} className="formulario" key={chave}>
         <input type="hidden" name="id" value={id} />
         <div className="duas">
