@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { sql } from '../client'
+import { db, sql } from '../client'
 import { aplicarMigracoes } from '../migrate'
+import { peca } from '../schema'
 import { semear } from '../seed'
 import { listarDespesas } from './despesas'
 import {
@@ -28,7 +29,7 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  await sql`TRUNCATE abastecimento, despesa, vencimento, categoria, veiculo RESTART IDENTITY CASCADE`
+  await sql`TRUNCATE abastecimento, despesa, vencimento, troca, peca, categoria, veiculo RESTART IDENTITY CASCADE`
   await semear()
 })
 
@@ -122,6 +123,15 @@ describe('repositório de vencimentos', () => {
     const v = await criarVencimento(oleo)
     await excluirVencimento(v.id)
     expect(await listarVencimentosAbertos()).toEqual([])
+  })
+
+  it('concluirVencimentosAbertos acha o vencimento da peça pelo vínculo, mesmo com outra descrição', async () => {
+    const [p] = await db.insert(peca).values({ nome: 'Óleo' }).returning({ id: peca.id })
+    const vinculado = await criarVencimento({ ...oleo, descricao: 'Outro nome', pecaId: p.id })
+    const solto = await criarVencimento({ ...oleo, descricao: 'Sem vínculo' })
+    await concluirVencimentosAbertos('Troca: Óleo', p.id)
+    expect((await listarVencimentosAbertos()).map((v) => v.id)).toEqual([solto.id])
+    expect(vinculado.id).not.toBe(solto.id)
   })
 
   it('concluirVencimentosAbertos marca como pagos só os abertos com a descrição, sem criar despesa nem próximo', async () => {

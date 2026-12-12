@@ -35,6 +35,38 @@ describe('montarHistorico', () => {
   })
 })
 
+describe('filtro de manutenção', () => {
+  const abs = [ab(1, '2026-11-05', 1300, 30, 190)]
+  const ds: Despesa[] = [
+    desp(1, '2026-11-10', 100),
+    { ...desp(2, '2026-11-12', 80), categoria: 'Lavagem' },
+    { ...desp(3, '2026-11-15', 300), categoria: 'Outros' },
+  ]
+  const trocas = [
+    { id: 7, data: '2026-11-15', odometro: 1350, peca: 'Pastilhas', despesaId: 3 },
+    { id: 8, data: '2026-11-18', odometro: 1380, peca: 'Filtro de ar', despesaId: null },
+  ]
+
+  it('inclui despesas de Manutenção, as geradas por troca e as trocas sem valor', () => {
+    const regs = montarHistorico(abs, ds, 'manutencao', trocas).flatMap((m) => m.registros)
+    expect(regs.map((r) => `${r.tipo}-${r.id}`)).toEqual(['troca-8', 'despesa-3', 'despesa-1'])
+    const gerada = regs.find((r) => r.tipo === 'despesa' && r.id === 3)
+    expect(gerada?.tipo === 'despesa' && gerada.peca).toBe('Pastilhas')
+  })
+
+  it('troca sem valor aparece em Tudo, mas não em Despesas nem Abastecimentos', () => {
+    const ids = (f: 'tudo' | 'despesas' | 'abastecimentos') =>
+      montarHistorico(abs, ds, f, trocas).flatMap((m) => m.registros).map((r) => r.tipo)
+    expect(ids('tudo')).toContain('troca')
+    expect(ids('despesas')).not.toContain('troca')
+    expect(ids('abastecimentos')).not.toContain('troca')
+  })
+
+  it('lerFiltro aceita manutencao', () => {
+    expect(lerFiltro('manutencao')).toBe('manutencao')
+  })
+})
+
 describe('lerFiltro', () => {
   it('inválido cai em tudo', () => {
     expect(lerFiltro('despesas')).toBe('despesas')

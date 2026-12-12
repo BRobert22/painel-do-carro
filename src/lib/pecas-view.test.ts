@@ -140,6 +140,11 @@ describe('itensAtencao', () => {
     ])
   })
 
+  it('vencimento atrasado por data entra com a barra cheia', () => {
+    const r = atencao([], [], [venc(2, 'Seguro', { dataAlvo: '2026-12-08' })])
+    expect(r[0].progresso).toBe(1)
+  })
+
   it('vencimento só por km com odômetro desconhecido não lança', () => {
     const r = atencao([], [], [venc(1, 'Revisão', { odometroAlvo: 90_000 })], null)
     expect(r).toEqual([])

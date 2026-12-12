@@ -1,25 +1,34 @@
 import Link from 'next/link'
 import { listarAbastecimentos } from '../db/repos/abastecimentos'
 import { listarDespesas } from '../db/repos/despesas'
+import { listarPecas } from '../db/repos/pecas'
+import { listarTrocas } from '../db/repos/trocas'
 import { obterVeiculo } from '../db/repos/veiculo'
 import { listarVencimentosAbertos } from '../db/repos/vencimentos'
 import { EstadoVazio } from '../components/EstadoVazio'
+import { FaixaAtencao } from '../components/FaixaAtencao'
 import { FormPrimeiroUso } from '../components/FormPrimeiroUso'
 import { Icone } from '../components/Icone'
 import { formatarData, formatarKmPorL, formatarMoeda, formatarPrecoLitro, hojeSaoPaulo } from '../lib/formato'
 import { ROTULO_COMBUSTIVEL } from '../lib/historico'
+import { odometroAtual } from '../domain/odometro'
 import { montarInicio } from '../lib/inicio'
+import { itensAtencao, montarPecas } from '../lib/pecas-view'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Inicio() {
-  const [veiculo, abastecimentos, despesas, vencimentos] = await Promise.all([
+  const [veiculo, abastecimentos, despesas, vencimentos, pecas, trocas] = await Promise.all([
     obterVeiculo(),
     listarAbastecimentos(),
     listarDespesas(),
     listarVencimentosAbertos(),
+    listarPecas(true),
+    listarTrocas(),
   ])
   const hoje = hojeSaoPaulo()
+  const odometro = odometroAtual(abastecimentos, despesas, veiculo.odometroInicial, trocas)
+  const atencao = itensAtencao(montarPecas(pecas, trocas, hoje, odometro), vencimentos, hoje, odometro)
   const i = montarInicio(abastecimentos, despesas, vencimentos, hoje, veiculo.odometroInicial)
   const primeiroUso = abastecimentos.length === 0 && despesas.length === 0 && veiculo.odometroInicial === null
 
@@ -33,9 +42,6 @@ export default async function Inicio() {
         </p>
       </div>
       <span className="linha so-celular">
-        <Link href="/pecas" className="icone-botao" aria-label="Peças">
-          <Icone nome="pecas" />
-        </Link>
         <Link href="/ajustes" className="icone-botao" aria-label="Ajustes">
           <Icone nome="ajustes" />
         </Link>
@@ -128,6 +134,9 @@ export default async function Inicio() {
         </div>
 
         <div className="grade">
+          {atencao.length > 0 ? (
+            <FaixaAtencao itens={atencao} limite={4} />
+          ) : (
           <section className="cartao" aria-labelledby="venc">
             <div className="cartao-titulo">
               <h2 id="venc">Vencimentos</h2>
@@ -151,6 +160,7 @@ export default async function Inicio() {
               </ul>
             )}
           </section>
+          )}
 
           <section className="cartao" aria-labelledby="ultimo">
             <div className="cartao-titulo">

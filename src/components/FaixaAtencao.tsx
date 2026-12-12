@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import type { ItemAtencao } from '../lib/pecas-view'
 
-export function FaixaAtencao({ itens }: { itens: ItemAtencao[] }) {
+/** `limite` corta a lista (Início); sem ele mostra tudo (Peças). */
+export function FaixaAtencao({ itens, limite }: { itens: ItemAtencao[]; limite?: number }) {
+  const visiveis = limite === undefined ? itens : itens.slice(0, limite)
   return (
     <section aria-label="Atenção" className="cartao faixa-atencao">
       <div className="linha entre">
@@ -10,7 +12,7 @@ export function FaixaAtencao({ itens }: { itens: ItemAtencao[] }) {
       </div>
       {itens.length > 0 && (
         <ul>
-          {itens.map((i) => {
+          {visiveis.map((i) => {
             const pct = i.progresso === null ? null : Math.round(Math.min(1, i.progresso) * 100)
             const corpo = (
               <>
@@ -38,12 +40,18 @@ export function FaixaAtencao({ itens }: { itens: ItemAtencao[] }) {
                 {i.origem === 'vencimento' ? (
                   <Link href="/vencimentos" className="li">{corpo}</Link>
                 ) : (
-                  <a href={`#peca-${i.id}`} className="li">{corpo}</a>
+                  // ?abrir deixa a linha da peça aberta; o #peca rola até ela.
+                  <Link href={`/pecas?abrir=${i.id}#peca-${i.id}`} className="li">{corpo}</Link>
                 )}
               </li>
             )
           })}
         </ul>
+      )}
+      {limite !== undefined && itens.length > limite && (
+        <p className="sub" style={{ marginTop: 8 }}>
+          +{itens.length - limite} em <Link href="/pecas">Peças</Link>
+        </p>
       )}
     </section>
   )

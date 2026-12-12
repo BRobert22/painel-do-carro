@@ -196,7 +196,7 @@ export async function salvarManutencao(_estado: EstadoTroca, dados: FormData): P
     const { data, odometro, valor } = gravar
     await criarTroca(gravar, categoriaId)
     // A troca cumpre o vencimento aberto da mesma peça; o próximo (se agendado) o substitui.
-    if (pecaCadastro) await concluirVencimentosAbertos(`Troca: ${pecaCadastro.nome}`)
+    if (pecaCadastro) await concluirVencimentosAbertos(`Troca: ${pecaCadastro.nome}`, gravar.pecaId)
     const peca = pecaCadastro
     if (d.agendar && peca && (peca.vidaUtilKm !== null || peca.vidaUtilMeses !== null)) {
       await criarVencimento({
@@ -208,6 +208,7 @@ export async function salvarManutencao(_estado: EstadoTroca, dados: FormData): P
         intervaloMeses: peca.vidaUtilMeses,
         intervaloKm: peca.vidaUtilKm,
         valorEstimado: valor,
+        pecaId: gravar.pecaId,
       })
     }
   }

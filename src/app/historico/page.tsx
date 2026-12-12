@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { listarAbastecimentos } from '../../db/repos/abastecimentos'
 import { listarDespesas } from '../../db/repos/despesas'
+import { listarTrocas } from '../../db/repos/trocas'
 import { Confirmacao } from '../../components/Confirmacao'
 import { EstadoVazio } from '../../components/EstadoVazio'
 import { Icone } from '../../components/Icone'
@@ -26,7 +27,8 @@ const nomeMes = (mes: string) => {
   return `${nome[0].toUpperCase()}${nome.slice(1)} de ${a}`
 }
 
-const linkEditar = (r: RegistroHistorico) => `/registrar?tipo=${r.tipo}&editar=${r.id}`
+const linkEditar = (r: RegistroHistorico) =>
+  `/registrar?tipo=${r.tipo === 'troca' ? 'manutencao' : r.tipo}&editar=${r.id}`
 const odometro = (r: RegistroHistorico) =>
   r.odometro === null ? null : `${r.odometro.toLocaleString('pt-BR')} km`
 
@@ -37,8 +39,8 @@ export default async function PaginaHistorico({
 }) {
   const { filtro: filtroUrl, salvo } = await searchParams
   const filtro = lerFiltro(filtroUrl)
-  const [abastecimentos, despesas] = await Promise.all([listarAbastecimentos(), listarDespesas()])
-  const meses = montarHistorico(abastecimentos, despesas, filtro)
+  const [abastecimentos, despesas, trocas] = await Promise.all([listarAbastecimentos(), listarDespesas(), listarTrocas()])
+  const meses = montarHistorico(abastecimentos, despesas, filtro, trocas)
   const registros = meses.flatMap((m) => m.registros)
 
   return (
@@ -71,12 +73,24 @@ export default async function PaginaHistorico({
               ? 'Nenhuma despesa registrada'
               : filtro === 'abastecimentos'
                 ? 'Nenhum abastecimento registrado'
-                : 'Nenhum registro ainda'
+                : filtro === 'manutencao'
+                  ? 'Nenhuma manutenção registrada'
+                  : 'Nenhum registro ainda'
           }
-          texto="Cada abastecimento e cada despesa que você registrar aparece aqui, do mais recente ao mais antigo."
+          texto="Cada abastecimento, despesa e manutenção que você registrar aparece aqui, do mais recente ao mais antigo."
           acao={{
-            href: filtro === 'despesas' ? '/registrar?tipo=despesa' : '/registrar?tipo=abastecimento',
-            rotulo: filtro === 'despesas' ? 'Registrar despesa' : 'Registrar abastecimento',
+            href:
+              filtro === 'despesas'
+                ? '/registrar?tipo=despesa'
+                : filtro === 'manutencao'
+                  ? '/registrar?tipo=manutencao'
+                  : '/registrar?tipo=abastecimento',
+            rotulo:
+              filtro === 'despesas'
+                ? 'Registrar despesa'
+                : filtro === 'manutencao'
+                  ? 'Registrar manutenção'
+                  : 'Registrar abastecimento',
           }}
         />
       ) : (
@@ -94,7 +108,15 @@ export default async function PaginaHistorico({
                       <li key={`${r.tipo}-${r.id}`}>
                         <Link href={linkEditar(r)} className="li">
                           <span className="ico">
-                            <Icone nome={r.tipo === 'abastecimento' ? 'combustivel' : iconeCategoria(r.categoria)} />
+                            <Icone
+                              nome={
+                                r.tipo === 'abastecimento'
+                                  ? 'combustivel'
+                                  : r.tipo === 'troca' || r.manutencao
+                                    ? 'manutencao'
+                                    : iconeCategoria(r.categoria)
+                              }
+                            />
                           </span>
                           <span className="cresce">
                             <span className="titulo">{r.titulo}</span>
@@ -104,7 +126,9 @@ export default async function PaginaHistorico({
                             </span>
                           </span>
                           <span className="direita">
-                            <span className="valor" style={{ display: 'block' }}>{formatarMoeda(r.total)}</span>
+                            <span className="valor" style={{ display: 'block' }}>
+                              {r.tipo === 'troca' ? 'Sem valor' : formatarMoeda(r.total)}
+                            </span>
                             {r.tipo === 'abastecimento' && (r.parcial || r.kmPorL !== null) && (
                               <span className="sub">
                                 {r.parcial ? 'Parcial' : `${formatarKmPorL(r.kmPorL!)} km/L`}
@@ -146,6 +170,7 @@ export default async function PaginaHistorico({
                     </td>
                     <td style={{ textAlign: 'left' }}>
                       {r.titulo}
+                      {r.tipo === 'troca' && <span className="sub"> · Manutenção</span>}
                       {r.tipo === 'despesa' && (
                         <span className="sub">
                           {' '}· {r.categoria}
@@ -156,7 +181,7 @@ export default async function PaginaHistorico({
                     <td>{r.odometro === null ? '—' : r.odometro.toLocaleString('pt-BR')}</td>
                     <td>{r.tipo === 'abastecimento' ? formatarLitros(r.litros) : '—'}</td>
                     <td>{r.tipo === 'abastecimento' ? formatarPrecoLitro(r.precoLitro) : '—'}</td>
-                    <td>{formatarMoeda(r.total)}</td>
+                    <td>{r.tipo === 'troca' ? '—' : formatarMoeda(r.total)}</td>
                     <td>
                       {r.tipo === 'abastecimento'
                         ? r.parcial

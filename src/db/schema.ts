@@ -82,6 +82,8 @@ export const vencimento = pgTable('vencimento', {
   intervaloKm: integer('intervalo_km'),
   valorEstimado: numeric('valor_estimado', { precision: 10, scale: 2 }),
   pago: boolean('pago').notNull().default(false),
+  /** Peça cuja troca agendou este vencimento; ao registrar a troca, o vencimento aberto é concluído. */
+  pecaId: integer('peca_id').references(() => peca.id, { onDelete: 'set null' }),
 })
 
 export const peca = pgTable(

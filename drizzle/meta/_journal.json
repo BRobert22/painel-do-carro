@@ -43,6 +43,13 @@
       "when": 1797012506174,
       "tag": "0005_codigo_troca",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797034754406,
+      "tag": "0006_vencimento_peca",
+      "breakpoints": true
     }
   ]
 }

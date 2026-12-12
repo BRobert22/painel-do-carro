@@ -1,0 +1,2 @@
+ALTER TABLE "vencimento" ADD COLUMN "peca_id" integer;--> statement-breakpoint
+ALTER TABLE "vencimento" ADD CONSTRAINT "vencimento_peca_id_peca_id_fk" FOREIGN KEY ("peca_id") REFERENCES "public"."peca"("id") ON DELETE set null ON UPDATE no action;

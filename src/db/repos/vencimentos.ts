@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, or, sql } from 'drizzle-orm'
 import { gerarProximo, type Vencimento } from '../../domain/vencimentos'
 import { db } from '../client'
 import { paraNumero } from '../numero'
@@ -60,8 +60,9 @@ export async function listarVencimentosAbertos(): Promise<Vencimento[]> {
   return linhas.map(mapear)
 }
 
-function valoresInsercao(v: Omit<Vencimento, 'id' | 'pago'>, categoriaId: number) {
+function valoresInsercao(v: Omit<Vencimento, 'id' | 'pago'>, categoriaId: number, pecaId: number | null = null) {
   return {
+    pecaId,
     descricao: v.descricao,
     categoriaId,
     dataAlvo: v.dataAlvo,
@@ -74,12 +75,14 @@ function valoresInsercao(v: Omit<Vencimento, 'id' | 'pago'>, categoriaId: number
 }
 
 /** Resolve a categoria pelo nome (sem diferenciar maiúsculas); lança se não existir. */
-export async function criarVencimento(v: Omit<Vencimento, 'id' | 'pago'>): Promise<Vencimento> {
+export async function criarVencimento(
+  v: Omit<Vencimento, 'id' | 'pago'> & { pecaId?: number | null },
+): Promise<Vencimento> {
   const veiculoId = await obterVeiculoId()
   const categoriaId = await categoriaIdPorNome(db, v.categoria)
   const [criado] = await db
     .insert(vencimento)
-    .values({ veiculoId, ...valoresInsercao(v, categoriaId) })
+    .values({ veiculoId, ...valoresInsercao(v, categoriaId, v.pecaId ?? null) })
     .returning({ id: vencimento.id })
   const [l] = await db
     .select(colunas)
@@ -89,13 +92,17 @@ export async function criarVencimento(v: Omit<Vencimento, 'id' | 'pago'>): Promi
   return mapear(l)
 }
 
-/** Marca como pagos os vencimentos abertos com essa descrição, sem criar despesa nem próximo (a troca já cumpriu o prazo). */
-export async function concluirVencimentosAbertos(descricao: string): Promise<void> {
+/**
+ * Marca como pagos os vencimentos abertos da peça (pelo vínculo `pecaId` ou, nos antigos, pela descrição),
+ * sem criar despesa nem próximo: a troca já cumpriu o prazo.
+ */
+export async function concluirVencimentosAbertos(descricao: string, pecaId?: number | null): Promise<void> {
   const veiculoId = await obterVeiculoId()
+  const daPeca = pecaId == null ? eq(vencimento.descricao, descricao) : or(eq(vencimento.descricao, descricao), eq(vencimento.pecaId, pecaId))
   await db
     .update(vencimento)
     .set({ pago: true })
-    .where(and(eq(vencimento.veiculoId, veiculoId), eq(vencimento.descricao, descricao), eq(vencimento.pago, false)))
+    .where(and(eq(vencimento.veiculoId, veiculoId), daPeca, eq(vencimento.pago, false)))
 }
 
 export async function excluirVencimento(id: number): Promise<void> {
@@ -109,7 +116,7 @@ export async function marcarComoPago(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const [linha] = await tx
-      .select({ ...colunas, categoriaId: vencimento.categoriaId, veiculoId: vencimento.veiculoId })
+      .select({ ...colunas, categoriaId: vencimento.categoriaId, veiculoId: vencimento.veiculoId, pecaId: vencimento.pecaId })
       .from(vencimento)
       .innerJoin(categoria, eq(vencimento.categoriaId, categoria.id))
       .where(eq(vencimento.id, id))
@@ -133,7 +140,7 @@ export async function marcarComoPago(
     if (proximo) {
       await tx
         .insert(vencimento)
-        .values({ veiculoId: linha.veiculoId, ...valoresInsercao(proximo, linha.categoriaId) })
+        .values({ veiculoId: linha.veiculoId, ...valoresInsercao(proximo, linha.categoriaId, linha.pecaId) })
     }
   })
 }

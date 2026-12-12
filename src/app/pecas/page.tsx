@@ -19,9 +19,10 @@ export const dynamic = 'force-dynamic'
 export default async function PaginaPecas({
   searchParams,
 }: {
-  searchParams: Promise<{ salvo?: string }>
+  searchParams: Promise<{ salvo?: string; abrir?: string }>
 }) {
-  const { salvo } = await searchParams
+  const { salvo, abrir } = await searchParams
+  const abrirId = abrir ? Number(abrir) : null
   const [pecas, trocas, abastecimentos, despesas, veiculo, vencimentos] = await Promise.all([
     listarPecas(true),
     listarTrocas(),
@@ -70,6 +71,7 @@ export default async function PaginaPecas({
                     resumo={r}
                     trocas={trocasPorPeca.get(r.peca.id) ?? []}
                     ativa={pecas.find((p) => p.id === r.peca.id)?.ativa ?? true}
+                    aberta={r.peca.id === abrirId}
                   />
                 ))}
                 {semRegistro.length > 0 && (

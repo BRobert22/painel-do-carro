@@ -15,13 +15,23 @@ function textoVidaUtil(r: ResumoPeca): string {
   return `Vida útil: ${partes.filter(Boolean).join(' ou ')}`
 }
 
-export function LinhaPeca({ resumo: r, trocas, ativa }: { resumo: ResumoPeca; trocas: TrocaListada[]; ativa: boolean }) {
+export function LinhaPeca({
+  resumo: r,
+  trocas,
+  ativa,
+  aberta = false,
+}: {
+  resumo: ResumoPeca
+  trocas: TrocaListada[]
+  ativa: boolean
+  aberta?: boolean
+}) {
   const progresso = Math.max(r.emUso?.percentualKm ?? 0, r.emUso?.percentualMeses ?? 0)
   const temMeta = r.emUso !== null && (r.emUso.percentualKm !== null || r.emUso.percentualMeses !== null)
   const recorrente = ehRecorrente(r)
 
   return (
-    <details id={`peca-${r.peca.id}`} className="linha-peca" data-peca>
+    <details id={`peca-${r.peca.id}`} className="linha-peca" data-peca open={aberta}>
       <summary>
         <span className="linha entre">
           <span className="cresce">
@@ -30,14 +40,18 @@ export function LinhaPeca({ resumo: r, trocas, ativa }: { resumo: ResumoPeca; tr
               {!ativa && <span className="mudo"> · inativa</span>}
             </span>
             {recorrente && (
-              <span className="selo-recorrente">
-                recorrente
-                {r.duracaoMediaKm !== null ? ` · dura ~${km(Math.round(r.duracaoMediaKm))}` : ''}
+              <span className="selo-recorrente" title="Peça trocada mais de uma vez: dá para saber quanto costuma durar">
+                {r.duracaoMediaKm !== null ? `dura ~${km(Math.round(r.duracaoMediaKm))}` : 'recorrente'}
               </span>
             )}
             {r.emUso?.troca.valor != null && (
               <span className="sub" style={{ display: 'block' }}>
                 Última troca {formatarMoeda(r.emUso.troca.valor)}
+              </span>
+            )}
+            {temMeta && (
+              <span className="sub" style={{ display: 'block' }}>
+                {Math.round(progresso)}% da vida útil
               </span>
             )}
           </span>
