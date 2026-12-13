@@ -35,6 +35,8 @@ export default async function PaginaAnalises({
   const outras = a.custoPorCategoria.slice(3)
   const ultimoConsumo = a.consumoMensal[a.consumoMensal.length - 1]
   const ultimoPreco = a.precoMensal[a.precoMensal.length - 1]
+  // A média mostrada é a mesma que o selo compara.
+  const mediaConsumo = a.mediaConsumoComparada ?? a.consumoMedioPeriodo
   const despesasPorKm =
     r.custoTotalUso === null || r.custoPorKmCombustivel === null ? null : r.custoTotalUso - r.custoPorKmCombustivel
 
@@ -126,7 +128,7 @@ export default async function PaginaAnalises({
                   <span className="figure-md">{formatarKmPorL(ultimoConsumo.kmPorL)}</span>
                   <span className="sub">
                     km/L em {formatarMes(ultimoConsumo.mes)}
-                    {a.consumoMedioPeriodo !== null && ` · média ${formatarKmPorL(a.consumoMedioPeriodo)}`}
+                    {mediaConsumo !== null && ` · média ${formatarKmPorL(mediaConsumo)}`}
                   </span>
                 </div>
               )}

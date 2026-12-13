@@ -105,8 +105,12 @@ describe('comparação com o período anterior', () => {
 
   it('anterior sem despesas: compara só combustível', () => {
     expect(cmp(doze, [desp('2026-07-01', 500)], '12m', '2026-12-09')?.base).toBe('combustivel')
-    expect(cmp(doze, [desp('2025-07-01', 400), desp('2026-07-01', 500)], '12m', '2026-12-09'))
+    expect(cmp(doze, [desp('2024-12-01', 50), desp('2025-07-01', 400), desp('2026-07-01', 500)], '12m', '2026-12-09'))
       .toMatchObject({ base: 'total', veredito: { situacao: 'neutro' } })
+  })
+
+  it('despesas lançadas só a partir do meio do período anterior: compara só combustível', () => {
+    expect(cmp(doze, [desp('2025-07-01', 400), desp('2026-07-01', 500)], '12m', '2026-12-09')?.base).toBe('combustivel')
   })
 
   it('este ano: compara com o mesmo intervalo do ano passado', () => {
@@ -127,5 +131,32 @@ describe('vereditos de consumo, preço e etanol', () => {
     const f = montarAnalises([ab(1, '2026-11-01', 1000, 30, 180), ab(2, '2027-01-01', 1300, 30, 300)], [], '12m', '2026-12-09')
     expect(f.etanol?.precoGasolina).toBeCloseTo(6)
     expect(f.vereditoConsumo).toBeNull()
+  })
+})
+
+describe('selos com etanol e gasolina', () => {
+  const flex = [
+    ab(1, '2026-07-01', 1000, 30, 120, 'etanol'), ab(2, '2026-08-01', 1210, 30, 120, 'etanol'),
+    ab(3, '2026-09-01', 1510, 30, 180), ab(4, '2026-10-01', 1810, 30, 180),
+    ab(5, '2026-11-01', 2020, 30, 120, 'etanol'), ab(6, '2026-12-01', 2230, 30, 120, 'etanol'),
+  ]
+
+  it('compara o último mês com a média do mesmo combustível', () => {
+    const r = montarAnalises(flex, [], '12m', '2026-12-09')
+    expect(r.vereditoConsumo?.situacao).toBe('neutro')
+    expect(r.vereditoPreco?.situacao).toBe('neutro')
+    expect(r.mediaConsumoComparada).toBeCloseTo(7)
+  })
+
+  it('primeiro mês de um combustível não tem com o que comparar', () => {
+    const r = montarAnalises([flex[2], flex[3], ab(5, '2026-11-01', 2020, 30, 120, 'etanol'), ab(6, '2026-12-01', 2230, 30, 120, 'etanol')].slice(0, 3), [], '12m', '2026-12-09')
+    expect(r.vereditoPreco).toBeNull()
+    expect(r.vereditoConsumo).toBeNull()
+  })
+
+  it('mês com os dois combustíveis não tem selo', () => {
+    const r = montarAnalises([...flex, ab(7, '2026-12-05', 2500, 30, 180)], [], '12m', '2026-12-09')
+    expect(r.vereditoPreco).toBeNull()
+    expect(r.vereditoConsumo).toBeNull()
   })
 })

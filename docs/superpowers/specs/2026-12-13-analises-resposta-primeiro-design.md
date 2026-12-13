@@ -27,7 +27,8 @@ No desktop (900px ou mais), os blocos ficam em duas colunas. Os blocos 2 e 7 ocu
   - Este ano: contra o mesmo intervalo do ano passado (1º de janeiro até o mesmo dia).
   - Tudo: sem selo.
   - Sem selo também quando o histórico começa depois do início do período anterior, ou quando algum dos dois períodos não tem km rodado.
-  - Se o período anterior não tem despesas e o atual tem, o selo compara só combustível e diz isso (acrescentado no plano, a confirmar).
+  - Se as despesas só começaram a ser lançadas depois do início do período anterior, o selo compara só combustível e diz isso.
+- **Combustíveis:** os selos de consumo e preço comparam o último mês com os meses do mesmo combustível (gasolina ou etanol). Mês com os dois, ou sem outro mês do mesmo, fica sem selo.
 - **Selos:** diferença menor que 5% aparece como "na média" (ou "estável" no custo), em tom neutro. Verde é favorável: custo menor, consumo maior, preço menor. Amarelo é desfavorável. O texto sempre diz o sentido, sem depender da cor.
 - **Média de preço:** litros e valores do período (média ponderada).
 - **Etanol:**

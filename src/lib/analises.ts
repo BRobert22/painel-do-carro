@@ -1,4 +1,4 @@
-import { calcularIntervalos } from '../domain/consumo'
+import { calcularIntervalos, type Intervalo } from '../domain/consumo'
 import {
   consumoMedio,
   consumoPorMes,
@@ -34,7 +34,9 @@ export interface ComparacaoCusto {
 export interface Analises {
   resumo: ResumoPeriodo
   comparacaoCusto: ComparacaoCusto | null
-  /** Último mês contra a média do período; null com menos de dois meses. */
+  /** Média km/L com o mesmo combustível do último mês; é a referência do selo de consumo. */
+  mediaConsumoComparada: number | null
+  /** Último mês contra os meses do mesmo combustível; null sem dois meses dele. */
   vereditoConsumo: Veredito | null
   vereditoPreco: Veredito | null
   faixaPreco: { min: number; max: number } | null
@@ -48,6 +50,39 @@ export interface Analises {
   tabela: LinhaMensal[]
 }
 
+type Familia = 'gasolina' | 'etanol'
+
+/** A família comum a todos os abastecimentos; null se misturam etanol e gasolina. */
+function familiaUnica(lista: Abastecimento[]): Familia | null {
+  const familias = new Set<Familia>(lista.map((a) => (a.tipo === 'etanol' ? 'etanol' : 'gasolina')))
+  return familias.size === 1 ? [...familias][0] : null
+}
+
+const mesesDistintos = (datas: string[]) => new Set(datas.map((d) => d.slice(0, 7))).size
+
+/**
+ * km/L dos meses com o mesmo combustível do último mês. Etanol rende menos que gasolina:
+ * comparar um com a média misturada acusaria o combustível, não o carro.
+ */
+function consumoComparavel(intervalos: Intervalo[], ordenados: Abastecimento[], ultimoMes: string): number | null {
+  const posicao = new Map(ordenados.map((a, i) => [a.id, i]))
+  const trecho = (i: Intervalo) => ordenados.slice(posicao.get(i.inicio.id), (posicao.get(i.fim.id) ?? 0) + 1)
+  const familia = familiaUnica(intervalos.filter((i) => i.fim.data.startsWith(ultimoMes)).flatMap(trecho))
+  if (!familia) return null
+  const mesmos = intervalos.filter((i) => familiaUnica(trecho(i)) === familia)
+  if (mesesDistintos(mesmos.map((i) => i.fim.data)) < 2) return null
+  return consumoMedio(mesmos, mesmos.length)
+}
+
+/** Preço médio dos abastecimentos do mesmo combustível do último mês. */
+function precoComparavel(doPeriodo: Abastecimento[], ultimoMes: string): number | null {
+  const familia = familiaUnica(doPeriodo.filter((a) => a.data.startsWith(ultimoMes)))
+  if (!familia) return null
+  const mesmos = doPeriodo.filter((a) => familiaUnica([a]) === familia)
+  if (mesesDistintos(mesmos.map((a) => a.data)) < 2) return null
+  return mesmos.reduce((t, a) => t + a.valorPago, 0) / mesmos.reduce((t, a) => t + a.litros, 0)
+}
+
 function compararCusto(
   abastecimentos: Abastecimento[],
   despesas: Despesa[],
@@ -59,8 +94,11 @@ function compararCusto(
   // Histórico que começa no meio do período anterior daria uma comparação parcial.
   if (!intervalo || !abastecimentos.some((a) => a.data <= intervalo.inicio)) return null
   const anterior = resumoPeriodo(abastecimentos, despesas, intervalo.inicio, intervalo.fim)
-  // Sem despesas lançadas antes, o total pareceria ter disparado: compara só o combustível.
-  const base = anterior.gastoDespesas === 0 && atual.gastoDespesas > 0 ? 'combustivel' : 'total'
+  // Despesas lançadas só a partir do meio do período anterior inflariam o total atual:
+  // nesse caso compara só o combustível.
+  const lancadasDepois = expandirParcelas(despesas).every((d) => d.data > intervalo.inicio)
+  const temDespesas = atual.gastoDespesas > 0 || anterior.gastoDespesas > 0
+  const base = lancadasDepois && temDespesas ? 'combustivel' : 'total'
   const campo = base === 'total' ? 'custoTotalUso' : 'custoPorKmCombustivel'
   const [agora, antes] = [atual[campo], anterior[campo]]
   if (agora === null || antes === null) return null
@@ -126,16 +164,22 @@ export function montarAnalises(
   const precos = precoMensal.map((p) => p.preco)
   const consumoDoPeriodo = consumoMedio(intervalos, intervalos.length)
 
+  const ultimoConsumo = consumoMensal.at(-1)
+  const mediaConsumoComparada = ultimoConsumo
+    ? consumoComparavel(intervalos, ordenados, ultimoConsumo.mes)
+    : null
+  const ultimoPreco = precoMensal.at(-1)
+  const precoDeReferencia = ultimoPreco ? precoComparavel([...meses.values()].flat(), ultimoPreco.mes) : null
+
   return {
     resumo,
+    mediaConsumoComparada,
     vereditoConsumo:
-      consumoMensal.length < 2 || consumoDoPeriodo === null
-        ? null
-        : veredito(consumoMensal[consumoMensal.length - 1].kmPorL, consumoDoPeriodo, 'maior'),
+      ultimoConsumo && mediaConsumoComparada !== null
+        ? veredito(ultimoConsumo.kmPorL, mediaConsumoComparada, 'maior')
+        : null,
     vereditoPreco:
-      precos.length < 2 || resumo.precoMedioPorLitro === null
-        ? null
-        : veredito(precos[precos.length - 1], resumo.precoMedioPorLitro, 'menor'),
+      ultimoPreco && precoDeReferencia !== null ? veredito(ultimoPreco.preco, precoDeReferencia, 'menor') : null,
     faixaPreco: precos.length === 0 ? null : { min: Math.min(...precos), max: Math.max(...precos) },
     etanol: limiteEtanol(abastecimentos.filter((a) => a.data <= hoje)),
     comparacaoCusto: compararCusto(abastecimentos, despesas, resumo, periodo, hoje),
