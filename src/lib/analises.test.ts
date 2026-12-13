@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Abastecimento, Despesa } from '../domain/tipos'
 import { montarAnalises } from './analises'
+import { intervaloAnterior, type Periodo } from './periodo'
 
 const ab = (id: number, data: string, odometro: number, litros: number, valorPago: number, tipo: Abastecimento['tipo'] = 'gasolina_comum'): Abastecimento => ({
   id, data, odometro, litros, valorPago, tipo, tanqueCheio: true, precoTabela: null,
@@ -83,5 +84,36 @@ describe('montarAnalises', () => {
     const r = montarAnalises([], [seguro], 'ano', '2026-06-20')
     expect(r.resumo.gastoDespesas).toBe(400)
     expect(r.custoPorCategoria).toEqual([{ rotulo: 'Seguro', valor: 400 }])
+  })
+})
+
+describe('comparação com o período anterior', () => {
+  const doze = [ab(1, '2024-12-01', 1000, 30, 100), ab(2, '2025-06-01', 2000, 30, 600), ab(3, '2026-06-01', 3000, 30, 500)]
+  const cmp = (a: Abastecimento[], d: Despesa[], p: Periodo, hoje: string) => montarAnalises(a, d, p, hoje).comparacaoCusto
+
+  it('define o intervalo anterior de cada período', () => {
+    expect(intervaloAnterior('12m', '2026-12-09')).toEqual({ inicio: '2024-12-09', fim: '2025-12-08' })
+    expect(intervaloAnterior('ano', '2026-06-20')).toEqual({ inicio: '2025-01-01', fim: '2025-06-20' })
+    expect(intervaloAnterior('tudo', '2026-06-20')).toBeNull()
+  })
+
+  it('12 meses: compara o custo total por km', () => {
+    expect(cmp(doze, [], '12m', '2026-12-09')).toEqual({ base: 'total', veredito: { situacao: 'favoravel', sentido: 'abaixo', percentual: 17 } })
+  })
+
+  it('sem selo em "tudo" ou com histórico curto', () => {
+    expect(cmp(doze, [], 'tudo', '2026-12-09')).toBeNull()
+    expect(cmp(doze.slice(1), [], '12m', '2026-12-09')).toBeNull()
+  })
+
+  it('anterior sem despesas: compara só combustível', () => {
+    expect(cmp(doze, [desp('2026-07-01', 500)], '12m', '2026-12-09')?.base).toBe('combustivel')
+    expect(cmp(doze, [desp('2025-07-01', 400), desp('2026-07-01', 500)], '12m', '2026-12-09'))
+      .toMatchObject({ base: 'total', veredito: { situacao: 'neutro' } })
+  })
+
+  it('este ano: compara com o mesmo intervalo do ano passado', () => {
+    const ano = [ab(1, '2024-12-15', 1000, 30, 100), ab(2, '2025-03-01', 2000, 30, 600), ab(3, '2025-09-01', 3000, 30, 900), ab(4, '2026-03-01', 4000, 30, 660)]
+    expect(cmp(ano, [], 'ano', '2026-06-20')?.veredito).toEqual({ situacao: 'desfavoravel', sentido: 'acima', percentual: 10 })
   })
 })

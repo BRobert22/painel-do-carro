@@ -8,7 +8,8 @@ import {
 } from '../domain/indicadores'
 import { expandirParcelas } from '../domain/parcelas'
 import type { Abastecimento, Despesa } from '../domain/tipos'
-import { intervaloDoPeriodo, type Periodo } from './periodo'
+import { intervaloAnterior, intervaloDoPeriodo, type Periodo } from './periodo'
+import { veredito, type Veredito } from './veredito'
 
 export interface LinhaMensal {
   mes: string
@@ -39,8 +40,14 @@ export interface CategoriaCusto {
   valor: number
 }
 
+export interface ComparacaoCusto {
+  base: 'total' | 'combustivel'
+  veredito: Veredito
+}
+
 export interface Analises {
   resumo: ResumoPeriodo
+  comparacaoCusto: ComparacaoCusto | null
   /** km/L do período inteiro (km e litros dos intervalos entre tanques cheios). */
   consumoMedioPeriodo: number | null
   porCombustivel: CombustivelAnalise[]
@@ -57,6 +64,26 @@ const ROTULOS: Record<TipoConsumo['chave'], string> = {
   gasolina_aditivada: 'Gasolina aditivada',
   etanol: 'Etanol',
   misto: 'Misto',
+}
+
+function compararCusto(
+  abastecimentos: Abastecimento[],
+  despesas: Despesa[],
+  atual: ResumoPeriodo,
+  periodo: Periodo,
+  hoje: string,
+): ComparacaoCusto | null {
+  const intervalo = intervaloAnterior(periodo, hoje)
+  // Histórico que começa no meio do período anterior daria uma comparação parcial.
+  if (!intervalo || !abastecimentos.some((a) => a.data <= intervalo.inicio)) return null
+  const anterior = resumoPeriodo(abastecimentos, despesas, intervalo.inicio, intervalo.fim)
+  // Sem despesas lançadas antes, o total pareceria ter disparado: compara só o combustível.
+  const base = anterior.gastoDespesas === 0 && atual.gastoDespesas > 0 ? 'combustivel' : 'total'
+  const campo = base === 'total' ? 'custoTotalUso' : 'custoPorKmCombustivel'
+  const [agora, antes] = [atual[campo], anterior[campo]]
+  if (agora === null || antes === null) return null
+  const v = veredito(agora, antes, 'menor')
+  return v && { base, veredito: v }
 }
 
 export function montarAnalises(
@@ -141,6 +168,7 @@ export function montarAnalises(
 
   return {
     resumo,
+    comparacaoCusto: compararCusto(abastecimentos, despesas, resumo, periodo, hoje),
     consumoMedioPeriodo: consumoMedio(intervalos, intervalos.length),
     porCombustivel,
     custoPorCategoria,
