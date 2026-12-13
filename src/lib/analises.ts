@@ -2,7 +2,6 @@ import { calcularIntervalos } from '../domain/consumo'
 import {
   consumoMedio,
   consumoPorMes,
-  consumoPorTipo,
   resumoPeriodo,
   type ResumoPeriodo,
 } from '../domain/indicadores'
@@ -20,20 +19,6 @@ export interface LinhaMensal {
   precoMedio: number | null
   kmRodados: number
   kmPorL: number | null
-}
-
-export interface TipoConsumo {
-  chave: 'gasolina_comum' | 'gasolina_aditivada' | 'etanol' | 'misto'
-  rotulo: string
-  kmPorL: number | null
-}
-
-export interface CombustivelAnalise {
-  chave: 'gasolina_comum' | 'gasolina_aditivada' | 'etanol'
-  rotulo: string
-  kmPorL: number | null
-  /** Custo por km nos intervalos puros deste combustível. */
-  custoPorKm: number | null
 }
 
 export interface CategoriaCusto {
@@ -56,20 +41,11 @@ export interface Analises {
   etanol: LimiteEtanol | null
   /** km/L do período inteiro (km e litros dos intervalos entre tanques cheios). */
   consumoMedioPeriodo: number | null
-  porCombustivel: CombustivelAnalise[]
   /** Combustível e despesas por categoria no período, do maior para o menor. */
   custoPorCategoria: CategoriaCusto[]
   consumoMensal: { mes: string; kmPorL: number }[]
   precoMensal: { mes: string; preco: number }[]
-  porTipo: TipoConsumo[]
   tabela: LinhaMensal[]
-}
-
-const ROTULOS: Record<TipoConsumo['chave'], string> = {
-  gasolina_comum: 'Gasolina comum',
-  gasolina_aditivada: 'Gasolina aditivada',
-  etanol: 'Etanol',
-  misto: 'Misto',
 }
 
 function compararCusto(
@@ -135,32 +111,6 @@ export function montarAnalises(
     }
   })
 
-  const tipos = consumoPorTipo(intervalos)
-  const porTipo = (Object.keys(ROTULOS) as TipoConsumo['chave'][]).map((chave) => ({
-    chave,
-    rotulo: ROTULOS[chave],
-    kmPorL: tipos[chave].kmPorL,
-  }))
-
-  const posicao = new Map(ordenados.map((a, i) => [a.id, i]))
-  const custoKm = { gasolina_comum: [0, 0], gasolina_aditivada: [0, 0], etanol: [0, 0] }
-  for (const i of intervalos) {
-    if (i.classificacao !== 'puro' || i.tipo === null) continue
-    const de = (posicao.get(i.inicio.id) ?? 0) + 1
-    const ate = posicao.get(i.fim.id) ?? 0
-    const custo = ordenados.slice(de, ate + 1).reduce((t, a) => t + a.valorPago, 0)
-    custoKm[i.tipo][0] += custo
-    custoKm[i.tipo][1] += i.km
-  }
-  const porCombustivel = (['gasolina_comum', 'gasolina_aditivada', 'etanol'] as const).map(
-    (chave) => ({
-      chave,
-      rotulo: ROTULOS[chave],
-      kmPorL: tipos[chave].kmPorL,
-      custoPorKm: custoKm[chave][1] > 0 ? custoKm[chave][0] / custoKm[chave][1] : null,
-    }),
-  )
-
   const resumo = resumoPeriodo(abastecimentos, despesas, inicio, fim)
   const categorias = new Map<string, number>()
   if (resumo.gastoCombustivel > 0) categorias.set('Combustível', resumo.gastoCombustivel)
@@ -190,11 +140,9 @@ export function montarAnalises(
     etanol: limiteEtanol(abastecimentos.filter((a) => a.data <= hoje)),
     comparacaoCusto: compararCusto(abastecimentos, despesas, resumo, periodo, hoje),
     consumoMedioPeriodo: consumoDoPeriodo,
-    porCombustivel,
     custoPorCategoria,
     consumoMensal,
     precoMensal,
-    porTipo,
     tabela,
   }
 }

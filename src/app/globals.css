@@ -163,13 +163,8 @@ a.chip[aria-current='page'] { color: var(--accent); }
 .tabela td { padding: 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .tabela th:first-child, .tabela td:first-child { text-align: left; }
 .tabela tbody tr:last-child td { border-bottom: 0; }
-.tabela tr.destaque td { color: var(--accent); font-weight: 600; }
 a.linha-tabela { color: inherit; }
 .tabela tbody tr.clicavel:hover { background: var(--bg-sunken); }
-.grafico { min-width: 0; }
-.grafico .recharts-text { font-family: var(--font-sans); }
-.categoria-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--space-3); align-items: center; padding: 6px 0; }
-.categoria-barra .barra { grid-column: 1 / -1; height: 8px; }
 
 /* ---------- Vencimentos ---------- */
 .acoes-cartao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }

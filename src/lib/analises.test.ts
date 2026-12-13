@@ -17,8 +17,6 @@ describe('montarAnalises', () => {
     expect(r.resumo.precoMedioPorLitro).toBeNull()
     expect(r.consumoMensal).toEqual([])
     expect(r.tabela).toEqual([])
-    expect(r.porTipo).toHaveLength(4)
-    expect(r.porTipo.every((t) => t.kmPorL === null)).toBe(true)
   })
 
   it('um único abastecimento: sem intervalos, indicadores nulos', () => {
@@ -47,7 +45,6 @@ describe('montarAnalises', () => {
     expect(nov.kmPorL).toBeCloseTo(10)
     expect(r.resumo.gastoDespesas).toBe(100)
     expect(r.precoMensal).toHaveLength(2)
-    expect(r.porTipo.find((t) => t.chave === 'gasolina_comum')?.kmPorL).toBeCloseTo(10)
   })
 
   it('período ano exclui anos anteriores', () => {

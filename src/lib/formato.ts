@@ -40,3 +40,13 @@ export function formatarMes(mes: string): string {
   const [a, m] = mes.split('-')
   return `${m}/${a}`
 }
+
+export function formatarPercentual(valor: number, total: number): string {
+  if (total <= 0) return '0%'
+  const pct = (valor / total) * 100
+  return pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`
+}
+
+export function rotuloOutras(n: number): string {
+  return n === 1 ? 'Outra categoria' : `Outras ${n} categorias`
+}
