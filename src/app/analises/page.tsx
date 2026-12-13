@@ -104,8 +104,8 @@ export default async function PaginaAnalises({
                 {partes && (
                   <>
                     <div className="partes" aria-hidden="true">
-                      <i style={{ flexGrow: partes.combustivel }} />
-                      {partes.despesas > 0 && <i style={{ flexGrow: partes.despesas }} />}
+                      <i style={{ flexGrow: partes.combustivel * 100 }} />
+                      {partes.despesas > 0 && <i style={{ flexGrow: partes.despesas * 100 }} />}
                     </div>
                     <div className="linha entre legenda">
                       <span>Combustível {formatarMoeda(partes.combustivel)}</span>
