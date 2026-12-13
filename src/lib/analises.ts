@@ -6,6 +6,7 @@ import {
   resumoPeriodo,
   type ResumoPeriodo,
 } from '../domain/indicadores'
+import { limiteEtanol, type LimiteEtanol } from '../domain/etanol'
 import { expandirParcelas } from '../domain/parcelas'
 import type { Abastecimento, Despesa } from '../domain/tipos'
 import { intervaloAnterior, intervaloDoPeriodo, type Periodo } from './periodo'
@@ -48,6 +49,11 @@ export interface ComparacaoCusto {
 export interface Analises {
   resumo: ResumoPeriodo
   comparacaoCusto: ComparacaoCusto | null
+  /** Último mês contra a média do período; null com menos de dois meses. */
+  vereditoConsumo: Veredito | null
+  vereditoPreco: Veredito | null
+  faixaPreco: { min: number; max: number } | null
+  etanol: LimiteEtanol | null
   /** km/L do período inteiro (km e litros dos intervalos entre tanques cheios). */
   consumoMedioPeriodo: number | null
   porCombustivel: CombustivelAnalise[]
@@ -166,14 +172,28 @@ export function montarAnalises(
     .map(([rotulo, valor]) => ({ rotulo, valor }))
     .sort((a, b) => b.valor - a.valor)
 
+  const precoMensal = tabela.flatMap((l) => (l.precoMedio === null ? [] : [{ mes: l.mes, preco: l.precoMedio }]))
+  const precos = precoMensal.map((p) => p.preco)
+  const consumoDoPeriodo = consumoMedio(intervalos, intervalos.length)
+
   return {
     resumo,
+    vereditoConsumo:
+      consumoMensal.length < 2 || consumoDoPeriodo === null
+        ? null
+        : veredito(consumoMensal[consumoMensal.length - 1].kmPorL, consumoDoPeriodo, 'maior'),
+    vereditoPreco:
+      precos.length < 2 || resumo.precoMedioPorLitro === null
+        ? null
+        : veredito(precos[precos.length - 1], resumo.precoMedioPorLitro, 'menor'),
+    faixaPreco: precos.length === 0 ? null : { min: Math.min(...precos), max: Math.max(...precos) },
+    etanol: limiteEtanol(abastecimentos.filter((a) => a.data <= hoje)),
     comparacaoCusto: compararCusto(abastecimentos, despesas, resumo, periodo, hoje),
-    consumoMedioPeriodo: consumoMedio(intervalos, intervalos.length),
+    consumoMedioPeriodo: consumoDoPeriodo,
     porCombustivel,
     custoPorCategoria,
     consumoMensal,
-    precoMensal: tabela.flatMap((l) => (l.precoMedio === null ? [] : [{ mes: l.mes, preco: l.precoMedio }])),
+    precoMensal,
     porTipo,
     tabela,
   }

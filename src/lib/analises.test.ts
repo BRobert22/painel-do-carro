@@ -117,3 +117,18 @@ describe('comparação com o período anterior', () => {
     expect(cmp(ano, [], 'ano', '2026-06-20')?.veredito).toEqual({ situacao: 'desfavoravel', sentido: 'acima', percentual: 10 })
   })
 })
+
+describe('vereditos de consumo, preço e etanol', () => {
+  it('compara o último mês com a média do período', () => {
+    const c = montarAnalises([ab(1, '2026-09-05', 1000, 30, 180), ab(2, '2026-10-05', 1360, 30, 180), ab(3, '2026-11-05', 1600, 30, 180)], [], '12m', '2026-12-09')
+    expect(c.vereditoConsumo).toEqual({ situacao: 'desfavoravel', sentido: 'abaixo', percentual: 20 })
+    expect(c.vereditoPreco?.situacao).toBe('neutro')
+    expect(c.faixaPreco).toEqual({ min: 6, max: 6 })
+  })
+
+  it('abastecimento futuro não entra no etanol; um mês só não tem selo', () => {
+    const f = montarAnalises([ab(1, '2026-11-01', 1000, 30, 180), ab(2, '2027-01-01', 1300, 30, 300)], [], '12m', '2026-12-09')
+    expect(f.etanol?.precoGasolina).toBeCloseTo(6)
+    expect(f.vereditoConsumo).toBeNull()
+  })
+})
