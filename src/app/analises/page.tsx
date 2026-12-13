@@ -13,6 +13,7 @@ import {
   formatarPercentual,
   formatarPrecoLitro,
   hojeSaoPaulo,
+  partesPorKm,
   rotuloOutras,
 } from '../../lib/formato'
 import { lerPeriodo, PERIODOS } from '../../lib/periodo'
@@ -37,8 +38,10 @@ export default async function PaginaAnalises({
   const ultimoPreco = a.precoMensal[a.precoMensal.length - 1]
   // A média mostrada é a mesma que o selo compara.
   const mediaConsumo = a.mediaConsumoComparada ?? a.consumoMedioPeriodo
-  const despesasPorKm =
-    r.custoTotalUso === null || r.custoPorKmCombustivel === null ? null : r.custoTotalUso - r.custoPorKmCombustivel
+  const partes =
+    r.custoTotalUso === null || r.custoPorKmCombustivel === null
+      ? null
+      : partesPorKm(r.custoTotalUso, r.custoPorKmCombustivel)
 
   const linhaCategoria = (c: { rotulo: string; valor: number }) => (
     <li key={c.rotulo} className="li entre">
@@ -98,15 +101,15 @@ export default async function PaginaAnalises({
                   <span className="figure-xl acento">{formatarMoeda(r.custoTotalUso)}</span>
                   <span className="unidade">/ km</span>
                 </div>
-                {r.custoPorKmCombustivel !== null && despesasPorKm !== null && (
+                {partes && (
                   <>
                     <div className="partes" aria-hidden="true">
-                      <i style={{ flexGrow: r.custoPorKmCombustivel }} />
-                      {despesasPorKm > 0 && <i style={{ flexGrow: despesasPorKm }} />}
+                      <i style={{ flexGrow: partes.combustivel }} />
+                      {partes.despesas > 0 && <i style={{ flexGrow: partes.despesas }} />}
                     </div>
                     <div className="linha entre legenda">
-                      <span>Combustível {formatarMoeda(r.custoPorKmCombustivel)}</span>
-                      <span>Despesas {formatarMoeda(despesasPorKm)}</span>
+                      <span>Combustível {formatarMoeda(partes.combustivel)}</span>
+                      <span>Despesas {formatarMoeda(partes.despesas)}</span>
                     </div>
                   </>
                 )}
