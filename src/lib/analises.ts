@@ -1,14 +1,15 @@
-import { calcularIntervalos } from '../domain/consumo'
+import { calcularIntervalos, type Intervalo } from '../domain/consumo'
 import {
   consumoMedio,
   consumoPorMes,
-  consumoPorTipo,
   resumoPeriodo,
   type ResumoPeriodo,
 } from '../domain/indicadores'
+import { limiteEtanol, type LimiteEtanol } from '../domain/etanol'
 import { expandirParcelas } from '../domain/parcelas'
 import type { Abastecimento, Despesa } from '../domain/tipos'
-import { intervaloDoPeriodo, type Periodo } from './periodo'
+import { intervaloAnterior, intervaloDoPeriodo, type Periodo } from './periodo'
+import { veredito, type Veredito } from './veredito'
 
 export interface LinhaMensal {
   mes: string
@@ -20,43 +21,89 @@ export interface LinhaMensal {
   kmPorL: number | null
 }
 
-export interface TipoConsumo {
-  chave: 'gasolina_comum' | 'gasolina_aditivada' | 'etanol' | 'misto'
-  rotulo: string
-  kmPorL: number | null
-}
-
-export interface CombustivelAnalise {
-  chave: 'gasolina_comum' | 'gasolina_aditivada' | 'etanol'
-  rotulo: string
-  kmPorL: number | null
-  /** Custo por km nos intervalos puros deste combustível. */
-  custoPorKm: number | null
-}
-
 export interface CategoriaCusto {
   rotulo: string
   valor: number
 }
 
+export interface ComparacaoCusto {
+  base: 'total' | 'combustivel'
+  veredito: Veredito
+}
+
 export interface Analises {
   resumo: ResumoPeriodo
+  comparacaoCusto: ComparacaoCusto | null
+  /** Média km/L com o mesmo combustível do último mês; é a referência do selo de consumo. */
+  mediaConsumoComparada: number | null
+  /** Último mês contra os meses do mesmo combustível; null sem dois meses dele. */
+  vereditoConsumo: Veredito | null
+  vereditoPreco: Veredito | null
+  faixaPreco: { min: number; max: number } | null
+  etanol: LimiteEtanol | null
   /** km/L do período inteiro (km e litros dos intervalos entre tanques cheios). */
   consumoMedioPeriodo: number | null
-  porCombustivel: CombustivelAnalise[]
   /** Combustível e despesas por categoria no período, do maior para o menor. */
   custoPorCategoria: CategoriaCusto[]
   consumoMensal: { mes: string; kmPorL: number }[]
   precoMensal: { mes: string; preco: number }[]
-  porTipo: TipoConsumo[]
   tabela: LinhaMensal[]
 }
 
-const ROTULOS: Record<TipoConsumo['chave'], string> = {
-  gasolina_comum: 'Gasolina comum',
-  gasolina_aditivada: 'Gasolina aditivada',
-  etanol: 'Etanol',
-  misto: 'Misto',
+type Familia = 'gasolina' | 'etanol'
+
+/** A família comum a todos os abastecimentos; null se misturam etanol e gasolina. */
+function familiaUnica(lista: Abastecimento[]): Familia | null {
+  const familias = new Set<Familia>(lista.map((a) => (a.tipo === 'etanol' ? 'etanol' : 'gasolina')))
+  return familias.size === 1 ? [...familias][0] : null
+}
+
+const mesesDistintos = (datas: string[]) => new Set(datas.map((d) => d.slice(0, 7))).size
+
+/**
+ * km/L dos meses com o mesmo combustível do último mês. Etanol rende menos que gasolina:
+ * comparar um com a média misturada acusaria o combustível, não o carro.
+ */
+function consumoComparavel(intervalos: Intervalo[], ordenados: Abastecimento[], ultimoMes: string): number | null {
+  const posicao = new Map(ordenados.map((a, i) => [a.id, i]))
+  const trecho = (i: Intervalo) => ordenados.slice(posicao.get(i.inicio.id), (posicao.get(i.fim.id) ?? 0) + 1)
+  const familia = familiaUnica(intervalos.filter((i) => i.fim.data.startsWith(ultimoMes)).flatMap(trecho))
+  if (!familia) return null
+  const mesmos = intervalos.filter((i) => familiaUnica(trecho(i)) === familia)
+  if (mesesDistintos(mesmos.map((i) => i.fim.data)) < 2) return null
+  return consumoMedio(mesmos, mesmos.length)
+}
+
+/** Preço médio dos abastecimentos do mesmo combustível do último mês. */
+function precoComparavel(doPeriodo: Abastecimento[], ultimoMes: string): number | null {
+  const familia = familiaUnica(doPeriodo.filter((a) => a.data.startsWith(ultimoMes)))
+  if (!familia) return null
+  const mesmos = doPeriodo.filter((a) => familiaUnica([a]) === familia)
+  if (mesesDistintos(mesmos.map((a) => a.data)) < 2) return null
+  return mesmos.reduce((t, a) => t + a.valorPago, 0) / mesmos.reduce((t, a) => t + a.litros, 0)
+}
+
+function compararCusto(
+  abastecimentos: Abastecimento[],
+  despesas: Despesa[],
+  atual: ResumoPeriodo,
+  periodo: Periodo,
+  hoje: string,
+): ComparacaoCusto | null {
+  const intervalo = intervaloAnterior(periodo, hoje)
+  // Histórico que começa no meio do período anterior daria uma comparação parcial.
+  if (!intervalo || !abastecimentos.some((a) => a.data <= intervalo.inicio)) return null
+  const anterior = resumoPeriodo(abastecimentos, despesas, intervalo.inicio, intervalo.fim)
+  // Despesas lançadas só a partir do meio do período anterior inflariam o total atual:
+  // nesse caso compara só o combustível.
+  const lancadasDepois = expandirParcelas(despesas).every((d) => d.data > intervalo.inicio)
+  const temDespesas = atual.gastoDespesas > 0 || anterior.gastoDespesas > 0
+  const base = lancadasDepois && temDespesas ? 'combustivel' : 'total'
+  const campo = base === 'total' ? 'custoTotalUso' : 'custoPorKmCombustivel'
+  const [agora, antes] = [atual[campo], anterior[campo]]
+  if (agora === null || antes === null) return null
+  const v = veredito(agora, antes, 'menor')
+  return v && { base, veredito: v }
 }
 
 export function montarAnalises(
@@ -102,32 +149,6 @@ export function montarAnalises(
     }
   })
 
-  const tipos = consumoPorTipo(intervalos)
-  const porTipo = (Object.keys(ROTULOS) as TipoConsumo['chave'][]).map((chave) => ({
-    chave,
-    rotulo: ROTULOS[chave],
-    kmPorL: tipos[chave].kmPorL,
-  }))
-
-  const posicao = new Map(ordenados.map((a, i) => [a.id, i]))
-  const custoKm = { gasolina_comum: [0, 0], gasolina_aditivada: [0, 0], etanol: [0, 0] }
-  for (const i of intervalos) {
-    if (i.classificacao !== 'puro' || i.tipo === null) continue
-    const de = (posicao.get(i.inicio.id) ?? 0) + 1
-    const ate = posicao.get(i.fim.id) ?? 0
-    const custo = ordenados.slice(de, ate + 1).reduce((t, a) => t + a.valorPago, 0)
-    custoKm[i.tipo][0] += custo
-    custoKm[i.tipo][1] += i.km
-  }
-  const porCombustivel = (['gasolina_comum', 'gasolina_aditivada', 'etanol'] as const).map(
-    (chave) => ({
-      chave,
-      rotulo: ROTULOS[chave],
-      kmPorL: tipos[chave].kmPorL,
-      custoPorKm: custoKm[chave][1] > 0 ? custoKm[chave][0] / custoKm[chave][1] : null,
-    }),
-  )
-
   const resumo = resumoPeriodo(abastecimentos, despesas, inicio, fim)
   const categorias = new Map<string, number>()
   if (resumo.gastoCombustivel > 0) categorias.set('Combustível', resumo.gastoCombustivel)
@@ -139,14 +160,33 @@ export function montarAnalises(
     .map(([rotulo, valor]) => ({ rotulo, valor }))
     .sort((a, b) => b.valor - a.valor)
 
+  const precoMensal = tabela.flatMap((l) => (l.precoMedio === null ? [] : [{ mes: l.mes, preco: l.precoMedio }]))
+  const precos = precoMensal.map((p) => p.preco)
+  const consumoDoPeriodo = consumoMedio(intervalos, intervalos.length)
+
+  const ultimoConsumo = consumoMensal.at(-1)
+  const mediaConsumoComparada = ultimoConsumo
+    ? consumoComparavel(intervalos, ordenados, ultimoConsumo.mes)
+    : null
+  const ultimoPreco = precoMensal.at(-1)
+  const precoDeReferencia = ultimoPreco ? precoComparavel([...meses.values()].flat(), ultimoPreco.mes) : null
+
   return {
     resumo,
-    consumoMedioPeriodo: consumoMedio(intervalos, intervalos.length),
-    porCombustivel,
+    mediaConsumoComparada,
+    vereditoConsumo:
+      ultimoConsumo && mediaConsumoComparada !== null
+        ? veredito(ultimoConsumo.kmPorL, mediaConsumoComparada, 'maior')
+        : null,
+    vereditoPreco:
+      ultimoPreco && precoDeReferencia !== null ? veredito(ultimoPreco.preco, precoDeReferencia, 'menor') : null,
+    faixaPreco: precos.length === 0 ? null : { min: Math.min(...precos), max: Math.max(...precos) },
+    etanol: limiteEtanol(abastecimentos.filter((a) => a.data <= hoje)),
+    comparacaoCusto: compararCusto(abastecimentos, despesas, resumo, periodo, hoje),
+    consumoMedioPeriodo: consumoDoPeriodo,
     custoPorCategoria,
     consumoMensal,
-    precoMensal: tabela.flatMap((l) => (l.precoMedio === null ? [] : [{ mes: l.mes, preco: l.precoMedio }])),
-    porTipo,
+    precoMensal,
     tabela,
   }
 }

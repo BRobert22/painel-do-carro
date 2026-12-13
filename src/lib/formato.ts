@@ -40,3 +40,19 @@ export function formatarMes(mes: string): string {
   const [a, m] = mes.split('-')
   return `${m}/${a}`
 }
+
+export function formatarPercentual(valor: number, total: number): string {
+  if (total <= 0) return '0%'
+  const pct = (valor / total) * 100
+  return pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`
+}
+
+export function rotuloOutras(n: number): string {
+  return n === 1 ? 'Outra categoria' : `Outras ${n} categorias`
+}
+
+/** Divide o R$/km de modo que as duas partes mostradas somem o total mostrado. */
+export function partesPorKm(total: number, combustivel: number): { combustivel: number; despesas: number } {
+  const centavos = (n: number) => Math.round(n * 100)
+  return { combustivel: centavos(combustivel) / 100, despesas: (centavos(total) - centavos(combustivel)) / 100 }
+}
